@@ -173,9 +173,10 @@ class PlexClient:
     def update(
         self, section_key: int, rating_key: str, type_id: int, fields: dict[str, str], lock: bool = True
     ):
+        # Same form as Plex Web: <field>.value=... (a bare <field>= is ignored for dates)
         params: dict[str, str | int] = {"type": type_id, "id": rating_key}
         for k, v in fields.items():
-            params[k] = v
+            params[f"{k}.value"] = v
             if lock:
                 params[f"{k}.locked"] = 1
         self._request("PUT", f"/library/sections/{section_key}/all", params=params)

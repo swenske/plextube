@@ -77,8 +77,8 @@ Schema changes: edit `plextube/db/models.py`, then
   gets a season (upload year) and the next episode number, then a download job.
 - **Download**: yt-dlp with `bv*[vcodec^=avc1][height<=H]+ba[ext=m4a]` fallback chain, MP4 remux,
   thumbnail converted to JPEG, SRT subtitles, SponsorBlock chapters embedded, then atomic move.
-- **Plex sync** (debounced per channel): partial refresh of the channel folder on each server, wait for the
-  scan, match episodes by file path, `PUT` title/summary/originallyAvailableAt (locked), upload poster
+- **Plex sync** (debounced per channel): refresh of the YouTube library on each server (a path-limited
+  refresh is ignored by Plex unless automatic scanning is on), wait for the scan, match episodes by file path, `PUT` title/summary/originallyAvailableAt (locked), upload poster
   or thumbnail when Plex has none, remember rating keys and view state.
 - **Retention** (daily): keep last N and/or delete N days after last view; deletion triggers a sync with
   `emptyTrash` on the library.

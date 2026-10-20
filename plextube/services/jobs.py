@@ -485,9 +485,11 @@ def plex_sync(ctx: JobContext, payload: dict) -> None:
         return
     ctx.logger.extra["channel"] = channel.name
     errors = 0
+    retry = False
     for sid in server_ids:
         try:
-            sync_server(ctx, sid, channel_id, empty_trash)
+            if sync_server(ctx, sid, channel_id, empty_trash) == _retry_later:
+                retry = True
         except PlexError as exc:
             errors += 1
             with session_scope() as s:
@@ -498,6 +500,14 @@ def plex_sync(ctx: JobContext, payload: dict) -> None:
             ctx.log(f"[{name}] error: {exc}", logging.WARNING)
     if errors == len(server_ids):
         raise PlexError("sync failed on every Plex server")
+    if retry:
+        with session_scope() as s:
+            channel = s.get(Channel, channel_id)
+            if channel and enqueue_plex_sync(s, channel, delay=RESYNC_DELAY):
+                ctx.log(f"episodes still missing in Plex, another sync queued in {RESYNC_DELAY // 60} min")
+
+
+RESYNC_DELAY = 900
 
 
 def sync_server(ctx: JobContext, server_id: int, channel_id: int, empty_trash: bool) -> None:
@@ -527,20 +537,21 @@ def sync_server(ctx: JobContext, server_id: int, channel_id: int, empty_trash: b
                 raise PlexError(f"library '{section_title}' not found on {name}")
             with session_scope() as s:
                 s.get(PlexServer, server_id).section_id = section.key
-        path = f"{prefix}/{folder}"
-        ctx.log(f"[{name}] scanning {path}")
-        client.refresh(section.key, path)
+        # A path-limited refresh is silently ignored unless the server has automatic/partial scans
+        # enabled, so refresh the whole (small) YouTube section and wait for the scan to finish.
+        ctx.log(f"[{name}] scanning library '{section.title}'")
+        client.refresh(section.key)
         if not client.wait_refresh(section.key):
             ctx.log(f"[{name}] scan still running after timeout, continuing")
-        show = client.find_show(section.key, folder)
+        # Partial scans do not raise the section's "refreshing" flag: poll for the show instead.
+        show = _wait_for_show(client, section.key, folder)
         if show is None:
-            time.sleep(5)
-            show = client.find_show(section.key, folder)
-        if show is None:
-            ctx.log(f"[{name}] show '{folder}' not found in library yet (no episode scanned?)")
+            ctx.log(
+                f"[{name}] show '{folder}' not found in library after {SHOW_WAIT}s (nothing scanned yet?)"
+            )
             if empty_trash:
                 client.empty_trash(section.key)
-            return
+            return _retry_later
         if description and (show.summary or "") != description:
             client.update(section.key, show.rating_key, SHOW, {"summary": description})
         if not show.thumb and avatar_url:
@@ -550,7 +561,8 @@ def sync_server(ctx: JobContext, server_id: int, channel_id: int, empty_trash: b
                     client.upload_poster(show.rating_key, poster.read_bytes())
                 except PlexError as exc:
                     ctx.log(f"[{name}] poster upload failed: {exc}")
-        by_file = {f: ep for ep in client.episodes(show.rating_key) for f in ep.files}
+        wanted = {_plex_path(prefix, fp) for _, fp, *_ in videos}
+        by_file = _wait_for_episodes(client, show.rating_key, wanted)
         synced = missing = 0
         now = datetime.now()
         for vid, file_path, title, desc, upload_date in videos:
@@ -590,6 +602,33 @@ def sync_server(ctx: JobContext, server_id: int, channel_id: int, empty_trash: b
             srv.last_error = None
     metrics.PLEX_SYNC.labels(server=name, status="ok").inc()
     ctx.log(f"[{name}] {synced} episode(s) updated, {missing} not (yet) in Plex, {len(videos)} total")
+    return _retry_later if missing else None
+
+
+SHOW_WAIT = 90
+EPISODES_WAIT = 60
+_retry_later = "retry"
+
+
+def _wait_for_show(client: PlexClient, section_key: int, folder: str, timeout: int = SHOW_WAIT):
+    deadline = time.monotonic() + timeout
+    while True:
+        show = client.find_show(section_key, folder)
+        if show is not None or time.monotonic() >= deadline:
+            return show
+        time.sleep(5)
+
+
+def _wait_for_episodes(
+    client: PlexClient, show_key: str, wanted: set[str], timeout: int = EPISODES_WAIT
+) -> dict:
+    """Episodes of the show keyed by file path; keeps polling while some expected files are missing."""
+    deadline = time.monotonic() + timeout
+    while True:
+        by_file = {f: ep for ep in client.episodes(show_key) for f in ep.files}
+        if wanted <= set(by_file) or time.monotonic() >= deadline:
+            return by_file
+        time.sleep(5)
 
 
 def _plex_path(prefix: str, file_path: str) -> str:

@@ -77,9 +77,9 @@ def test_show_episodes_update():
     assert params == {
         "type": "4",
         "id": "99",
-        "title": "T",
+        "title.value": "T",
         "title.locked": "1",
-        "summary": "S",
+        "summary.value": "S",
         "summary.locked": "1",
     }
     assert refresh.calls.last.request.url.params["path"] == "/yt/Techmoan"
