@@ -38,7 +38,7 @@ USER 1000:1000
 VOLUME ["/data", "/media"]
 EXPOSE 8080
 HEALTHCHECK --interval=60s --timeout=5s --start-period=30s --retries=3 \
-  CMD curl -fsS http://127.0.0.1:8080/healthz || exit 1
+  CMD ["curl", "-fsS", "http://127.0.0.1:8080/healthz"]
 
 ENTRYPOINT ["tini", "--"]
 CMD ["plextube"]
