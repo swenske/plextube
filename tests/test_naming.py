@@ -16,9 +16,15 @@ def test_episode_names():
 
 def test_is_short():
     assert naming.is_short({"webpage_url": "https://www.youtube.com/shorts/abc"})
-    assert naming.is_short({"webpage_url": "https://youtube.com/watch?v=x", "duration": 45, "width": 1080, "height": 1920})
-    assert not naming.is_short({"webpage_url": "https://youtube.com/watch?v=x", "duration": 45, "width": 1920, "height": 1080})
-    assert not naming.is_short({"webpage_url": "https://youtube.com/watch?v=x", "duration": 600, "width": 1080, "height": 1920})
+    assert naming.is_short(
+        {"webpage_url": "https://youtube.com/watch?v=x", "duration": 45, "width": 1080, "height": 1920}
+    )
+    assert not naming.is_short(
+        {"webpage_url": "https://youtube.com/watch?v=x", "duration": 45, "width": 1920, "height": 1080}
+    )
+    assert not naming.is_short(
+        {"webpage_url": "https://youtube.com/watch?v=x", "duration": 600, "width": 1080, "height": 1920}
+    )
 
 
 def test_next_episode_number(clean_db):

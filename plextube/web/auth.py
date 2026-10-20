@@ -54,11 +54,15 @@ def login(
 ):
     ip = _client_ip(request)
     if _rate_limited(ip):
-        return render(request, "login.html", next=next, error="Too many attempts, wait a minute.", status_code=429)
+        return render(
+            request, "login.html", next=next, error="Too many attempts, wait a minute.", status_code=429
+        )
     user = db.execute(select(User).where(User.username == username.strip())).scalar_one_or_none()
     if user is None or not verify_password(user.password_hash, password):
         _attempts[ip].append(time.monotonic())
-        return render(request, "login.html", next=next, error="Invalid username or password.", status_code=401)
+        return render(
+            request, "login.html", next=next, error="Invalid username or password.", status_code=401
+        )
     _attempts.pop(ip, None)
     target = next if next.startswith("/") and not next.startswith("//") else "/"
     resp = RedirectResponse(target, status_code=303)

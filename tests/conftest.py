@@ -41,7 +41,14 @@ def media_dir(tmp_path, monkeypatch):
 def clean_db(db):
     from sqlalchemy import delete
 
-    for table in (models.PlexItem, models.Job, models.Video, models.Channel, models.PlexServer, models.Setting):
+    for table in (
+        models.PlexItem,
+        models.Job,
+        models.Video,
+        models.Channel,
+        models.PlexServer,
+        models.Setting,
+    ):
         db.execute(delete(table))
     db.commit()
     yield db

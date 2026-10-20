@@ -21,13 +21,20 @@ def _stats(db: Session) -> dict:
     jobs = dict(db.execute(select(Job.status, func.count()).group_by(Job.status)).all())
     videos = dict(db.execute(select(Video.status, func.count()).group_by(Video.status)).all())
     size = db.execute(select(func.sum(Video.size)).where(Video.status == VideoStatus.DONE)).scalar() or 0
-    running = db.execute(
-        select(Job).where(Job.status == JobStatus.RUNNING).order_by(Job.started_at)
-    ).scalars().all()
-    queued = db.execute(select(func.count()).select_from(Job).where(Job.status == JobStatus.QUEUED)).scalar() or 0
+    running = (
+        db.execute(select(Job).where(Job.status == JobStatus.RUNNING).order_by(Job.started_at))
+        .scalars()
+        .all()
+    )
+    queued = (
+        db.execute(select(func.count()).select_from(Job).where(Job.status == JobStatus.QUEUED)).scalar() or 0
+    )
     recent = (
         db.execute(
-            select(Video).where(Video.status == VideoStatus.DONE).order_by(Video.downloaded_at.desc()).limit(12)
+            select(Video)
+            .where(Video.status == VideoStatus.DONE)
+            .order_by(Video.downloaded_at.desc())
+            .limit(12)
         )
         .scalars()
         .all()
@@ -40,7 +47,10 @@ def _stats(db: Session) -> dict:
     since = datetime.now() - timedelta(days=1)
     failed_jobs = (
         db.execute(
-            select(Job).where(Job.status == JobStatus.FAILED, Job.finished_at >= since).order_by(Job.id.desc()).limit(8)
+            select(Job)
+            .where(Job.status == JobStatus.FAILED, Job.finished_at >= since)
+            .order_by(Job.id.desc())
+            .limit(8)
         )
         .scalars()
         .all()

@@ -170,7 +170,9 @@ class PlexClient:
         metas = mc.get("Metadata", []) or []
         return _item(metas[0]) if metas else None
 
-    def update(self, section_key: int, rating_key: str, type_id: int, fields: dict[str, str], lock: bool = True):
+    def update(
+        self, section_key: int, rating_key: str, type_id: int, fields: dict[str, str], lock: bool = True
+    ):
         params: dict[str, str | int] = {"type": type_id, "id": rating_key}
         for k, v in fields.items():
             params[k] = v
@@ -180,7 +182,10 @@ class PlexClient:
 
     def upload_poster(self, rating_key: str, data: bytes, content_type: str = "image/jpeg") -> None:
         self._request(
-            "POST", f"/library/metadata/{rating_key}/posters", content=data, headers={"Content-Type": content_type}
+            "POST",
+            f"/library/metadata/{rating_key}/posters",
+            content=data,
+            headers={"Content-Type": content_type},
         )
 
 

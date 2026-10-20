@@ -114,7 +114,9 @@ def build_format(max_height: int | None, prefer_h264: bool) -> str:
 class YoutubeService:
     def __init__(self, settings: AppSettings, cookies_path: Path | None, bgutil_url: str | None):
         self.settings = settings
-        self.cookies_path = cookies_path if (settings.cookies_enabled and cookies_path and cookies_path.exists()) else None
+        self.cookies_path = (
+            cookies_path if (settings.cookies_enabled and cookies_path and cookies_path.exists()) else None
+        )
         self.bgutil_url = bgutil_url
 
     # ----- options -------------------------------------------------------------------------------
@@ -263,7 +265,9 @@ class YoutubeService:
             {"key": "FFmpegVideoRemuxer", "preferedformat": "mp4"},
         ]
         if options.subtitles_langs:
-            postprocessors.insert(1, {"key": "FFmpegSubtitlesConvertor", "format": "srt", "when": "before_dl"})
+            postprocessors.insert(
+                1, {"key": "FFmpegSubtitlesConvertor", "format": "srt", "when": "before_dl"}
+            )
         if options.sponsorblock_categories:
             postprocessors += [
                 {
@@ -275,7 +279,12 @@ class YoutubeService:
                 {"key": "ModifyChapters"},
             ]
         postprocessors += [
-            {"key": "FFmpegMetadata", "add_chapters": True, "add_metadata": True, "add_infojson": "if_exists"},
+            {
+                "key": "FFmpegMetadata",
+                "add_chapters": True,
+                "add_metadata": True,
+                "add_infojson": "if_exists",
+            },
             {"key": "EmbedThumbnail", "already_have_thumbnail": True},
         ]
         opts.update(
@@ -306,7 +315,9 @@ class YoutubeService:
         video_path = _final_path(info, dest_dir, video_id)
         if video_path is None or not video_path.exists():
             raise YoutubeError(f"{video_id}: downloaded file not found in {dest_dir}")
-        thumb = next((p for p in (dest_dir / f"{video_id}.jpg", dest_dir / f"{video_id}.webp") if p.exists()), None)
+        thumb = next(
+            (p for p in (dest_dir / f"{video_id}.jpg", dest_dir / f"{video_id}.webp") if p.exists()), None
+        )
         subs = sorted(p for p in dest_dir.glob(f"{video_id}.*.srt"))
         return DownloadResult(video_path=video_path, thumbnail_path=thumb, subtitle_paths=subs, info=info)
 

@@ -23,7 +23,9 @@ def incoming_dir(media_dir: Path, video_id: str) -> Path:
 
 
 def ensure_poster(media_dir: Path, channel: Channel, force: bool = False) -> bool:
-    """Download the channel avatar as poster.jpg (read by Plex's Local Media Assets). Returns True if written."""
+    """Download the channel avatar as poster.jpg (read by Plex's Local Media Assets).
+
+    Returns True if the file was written."""
     if not channel.avatar_url:
         return False
     target = channel_dir(media_dir, channel) / "poster.jpg"

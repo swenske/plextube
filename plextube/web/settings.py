@@ -69,7 +69,9 @@ def ntfy_test(db: Session = Depends(get_db)):
     if not app.ntfy_configured:
         return redirect("/settings", "Set the ntfy URL and topic first.", "warning")
     ok = ntfy(app, "plextube", "Test notification", tags="white_check_mark")
-    return redirect("/settings", "ntfy test sent." if ok else "ntfy test failed, see logs.", "info" if ok else "error")
+    return redirect(
+        "/settings", "ntfy test sent." if ok else "ntfy test failed, see logs.", "info" if ok else "error"
+    )
 
 
 # ----- Plex servers ------------------------------------------------------------------------------

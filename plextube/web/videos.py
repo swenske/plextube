@@ -31,7 +31,13 @@ def download(video_id: int, db: Session = Depends(get_db)):
     v = db.get(Video, video_id)
     if v is None:
         return hx_redirect("/channels", "Video not found.", "error")
-    if v.status in (VideoStatus.FAILED, VideoStatus.SKIPPED, VideoStatus.IGNORED, VideoStatus.NEW, VideoStatus.DELETED):
+    if v.status in (
+        VideoStatus.FAILED,
+        VideoStatus.SKIPPED,
+        VideoStatus.IGNORED,
+        VideoStatus.NEW,
+        VideoStatus.DELETED,
+    ):
         v.status = VideoStatus.NEW
         v.attempts = 0
         v.error = None

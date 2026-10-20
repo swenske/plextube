@@ -67,15 +67,17 @@ templates.env.filters["ago"] = _ago
 templates.env.globals["version"] = __version__
 
 
-def render(request: Request, name: str, **ctx) -> Response:
+def render(request: Request, name: str, status_code: int = 200, **ctx) -> Response:
     ctx.setdefault("request", request)
     ctx.setdefault("flash", getattr(request.state, "flash", None))
     ctx.setdefault("user", getattr(request.state, "user", None))
     ctx["progress"] = rt.progress
-    return templates.TemplateResponse(request, name, ctx)
+    return templates.TemplateResponse(request, name, ctx, status_code=status_code)
 
 
-def redirect(url: str, flash: str | None = None, level: str = "info", status_code: int = 303) -> RedirectResponse:
+def redirect(
+    url: str, flash: str | None = None, level: str = "info", status_code: int = 303
+) -> RedirectResponse:
     resp = RedirectResponse(url, status_code=status_code)
     if flash:
         set_flash(resp, flash, level)
@@ -84,7 +86,11 @@ def redirect(url: str, flash: str | None = None, level: str = "info", status_cod
 
 def set_flash(resp: Response, message: str, level: str = "info") -> None:
     resp.set_cookie(
-        FLASH_COOKIE, quote(json.dumps({"message": message, "level": level})), max_age=60, samesite="lax", httponly=True
+        FLASH_COOKIE,
+        quote(json.dumps({"message": message, "level": level})),
+        max_age=60,
+        samesite="lax",
+        httponly=True,
     )
 
 

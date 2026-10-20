@@ -35,10 +35,13 @@ def run_migrations() -> None:
     from alembic.config import Config
 
     ini = Path(__file__).parent / "db" / "alembic.ini"
-    cfg = Config(str(ini))
+    cfg = Config(str(ini)) if ini.exists() else Config()
+    cfg.set_main_option("skip_logging", "1")
     cfg.set_main_option("script_location", str(Path(__file__).parent / "db" / "migrations"))
     cfg.set_main_option("sqlalchemy.url", rt.settings.database_url.replace("%", "%%"))
+    logging.getLogger("alembic").setLevel(logging.WARNING)
     command.upgrade(cfg, "head")
+    log.info("database schema up to date")
 
 
 def bootstrap_admin() -> None:
@@ -51,7 +54,11 @@ def bootstrap_admin() -> None:
             import secrets
 
             password = secrets.token_urlsafe(12)
-            log.warning("no PLEXTUBE_ADMIN_PASSWORD set: generated password for '%s': %s", rt.settings.admin_user, password)
+            log.warning(
+                "no PLEXTUBE_ADMIN_PASSWORD set: generated password for '%s': %s",
+                rt.settings.admin_user,
+                password,
+            )
         s.add(User(username=rt.settings.admin_user, password_hash=hash_password(password)))
         log.info("created admin user '%s'", rt.settings.admin_user)
 
@@ -67,7 +74,9 @@ async def lifespan(app: FastAPI):
     rt.worker.start()
     rt.scheduler = Scheduler()
     rt.scheduler.start()
-    log.info("plextube %s started (yt-dlp %s), media in %s", __version__, YoutubeService.version(), rt.media_dir)
+    log.info(
+        "plextube %s started (yt-dlp %s), media in %s", __version__, YoutubeService.version(), rt.media_dir
+    )
     try:
         yield
     finally:

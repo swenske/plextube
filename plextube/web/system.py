@@ -26,7 +26,9 @@ def healthz(db: Session = Depends(get_db)):
     if rt.worker is None or rt.worker._task is None or rt.worker._task.done():
         problems.append("worker not running")
     status = 503 if problems else 200
-    return JSONResponse({"status": "ok" if not problems else "error", "problems": problems}, status_code=status)
+    return JSONResponse(
+        {"status": "ok" if not problems else "error", "problems": problems}, status_code=status
+    )
 
 
 @router.get("/metrics")

@@ -37,7 +37,7 @@ build-backend = "setuptools.build_meta"
 include = ["plextube*"]
 
 [tool.setuptools.package-data]
-plextube = ["web/templates/*.html", "web/templates/**/*.html", "web/static/*", "db/migrations/*", "db/migrations/versions/*"]
+plextube = ["web/templates/*.html", "web/templates/**/*.html", "web/static/*", "db/alembic.ini", "db/migrations/*", "db/migrations/versions/*"]
 
 [tool.ruff]
 line-length = 110

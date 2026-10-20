@@ -10,10 +10,10 @@ from ..db.base import get_db
 from ..db.models import BackfillMode, Channel, Video, VideoStatus
 from ..runtime import rt
 from ..services import library, naming
-from ..services.jobs import enqueue_check, enqueue_download, enqueue_plex_sync
+from ..services.jobs import enqueue_check, enqueue_plex_sync
 from ..services.youtube import SourceInfo, YoutubeError
 from ..settings_store import load_settings
-from .common import form_bool, form_int, hx_redirect, is_htmx, redirect, render
+from .common import form_bool, form_int, hx_redirect, redirect, render
 
 router = APIRouter(prefix="/channels")
 
@@ -27,7 +27,9 @@ def _channel_rows(db: Session) -> list[dict]:
     }
     sizes = dict(
         db.execute(
-            select(Video.channel_id, func.sum(Video.size)).where(Video.status == VideoStatus.DONE).group_by(Video.channel_id)
+            select(Video.channel_id, func.sum(Video.size))
+            .where(Video.status == VideoStatus.DONE)
+            .group_by(Video.channel_id)
         ).all()
     )
     rows = []
@@ -62,7 +64,9 @@ def resolve(request: Request, url: str = Form(...), db: Session = Depends(get_db
     try:
         info = rt.youtube(app).resolve_source(url)
         error = None
-        existing = db.execute(select(Channel).where(Channel.youtube_id == info.youtube_id)).scalar_one_or_none()
+        existing = db.execute(
+            select(Channel).where(Channel.youtube_id == info.youtube_id)
+        ).scalar_one_or_none()
         if existing:
             error = f"Already added as '{existing.name}'."
     except YoutubeError as exc:
@@ -125,6 +129,42 @@ async def create(request: Request, db: Session = Depends(get_db)):
     return redirect(f"/channels/{c.id}", f"Channel '{c.name}' added, first check queued.")
 
 
+@router.get("/import")
+def import_form(request: Request, db: Session = Depends(get_db)):
+    return render(request, "channel_import.html", app=load_settings(db), results=None)
+
+
+@router.post("/import")
+def import_channels(
+    request: Request, urls: str = Form(...), backfill_n: str = Form("5"), db: Session = Depends(get_db)
+):
+    app = load_settings(db)
+    yt = rt.youtube(app)
+    results = []
+    n = form_int(backfill_n, app.default_backfill_n) or 0
+    for line in urls.splitlines():
+        url = line.strip()
+        if not url or url.startswith("#"):
+            continue
+        try:
+            info = yt.resolve_source(url)
+        except YoutubeError as exc:
+            results.append((url, None, f"error: {exc}"))
+            continue
+        if db.execute(select(Channel).where(Channel.youtube_id == info.youtube_id)).scalar_one_or_none():
+            results.append((url, info.name, "already present"))
+            continue
+        c = _channel_from_info(info, db)
+        c.backfill_mode = BackfillMode.LAST_N if n > 0 else BackfillMode.ALL
+        c.backfill_value = str(n)
+        db.add(c)
+        db.flush()
+        enqueue_check(db, c, backfill=True)
+        results.append((url, c.name, "added"))
+    db.commit()
+    return render(request, "channel_import.html", app=app, results=results)
+
+
 @router.get("/{channel_id}")
 def detail(request: Request, channel_id: int, status: str = "", db: Session = Depends(get_db)):
     c = db.get(Channel, channel_id)
@@ -133,13 +173,27 @@ def detail(request: Request, channel_id: int, status: str = "", db: Session = De
     q = select(Video).where(Video.channel_id == c.id)
     if status:
         q = q.where(Video.status == status)
-    videos = db.execute(q.order_by(Video.season.desc(), Video.episode.desc(), Video.id.desc())).scalars().all()
-    counts = dict(
-        db.execute(select(Video.status, func.count()).where(Video.channel_id == c.id).group_by(Video.status)).all()
+    videos = (
+        db.execute(q.order_by(Video.season.desc(), Video.episode.desc(), Video.id.desc())).scalars().all()
     )
-    size = db.execute(select(func.sum(Video.size)).where(Video.channel_id == c.id, Video.status == VideoStatus.DONE)).scalar()
-    return render(request, "channel_detail.html", c=c, videos=videos, counts=counts, status=status,
-                  size=size or 0, folder=library.channel_dir(rt.media_dir, c))
+    counts = dict(
+        db.execute(
+            select(Video.status, func.count()).where(Video.channel_id == c.id).group_by(Video.status)
+        ).all()
+    )
+    size = db.execute(
+        select(func.sum(Video.size)).where(Video.channel_id == c.id, Video.status == VideoStatus.DONE)
+    ).scalar()
+    return render(
+        request,
+        "channel_detail.html",
+        c=c,
+        videos=videos,
+        counts=counts,
+        status=status,
+        size=size or 0,
+        folder=library.channel_dir(rt.media_dir, c),
+    )
 
 
 @router.get("/{channel_id}/edit")
@@ -165,7 +219,9 @@ async def edit(request: Request, channel_id: int, db: Session = Depends(get_db))
             old_dir.rename(new_dir)
             for v in c.videos:
                 if v.file_path and v.file_path.startswith(naming.channel_folder(old_name) + "/"):
-                    v.file_path = naming.channel_folder(c.name) + v.file_path[len(naming.channel_folder(old_name)):]
+                    v.file_path = (
+                        naming.channel_folder(c.name) + v.file_path[len(naming.channel_folder(old_name)) :]
+                    )
         enqueue_plex_sync(db, c)
     db.commit()
     return redirect(f"/channels/{c.id}", "Channel updated.")
@@ -210,41 +266,9 @@ def delete(channel_id: int, delete_files: str = Form(""), db: Session = Depends(
         shutil.rmtree(library.channel_dir(rt.media_dir, c), ignore_errors=True)
     db.delete(c)
     db.commit()
-    return redirect("/channels", f"Channel '{name}' removed{' with its files' if form_bool(delete_files) else ''}.")
-
-
-@router.get("/import")
-def import_form(request: Request, db: Session = Depends(get_db)):
-    return render(request, "channel_import.html", app=load_settings(db), results=None)
-
-
-@router.post("/import")
-def import_channels(request: Request, urls: str = Form(...), backfill_n: str = Form("5"), db: Session = Depends(get_db)):
-    app = load_settings(db)
-    yt = rt.youtube(app)
-    results = []
-    n = form_int(backfill_n, app.default_backfill_n) or 0
-    for line in urls.splitlines():
-        url = line.strip()
-        if not url or url.startswith("#"):
-            continue
-        try:
-            info = yt.resolve_source(url)
-        except YoutubeError as exc:
-            results.append((url, None, f"error: {exc}"))
-            continue
-        if db.execute(select(Channel).where(Channel.youtube_id == info.youtube_id)).scalar_one_or_none():
-            results.append((url, info.name, "already present"))
-            continue
-        c = _channel_from_info(info, db)
-        c.backfill_mode = BackfillMode.LAST_N if n > 0 else BackfillMode.ALL
-        c.backfill_value = str(n)
-        db.add(c)
-        db.flush()
-        enqueue_check(db, c, backfill=True)
-        results.append((url, c.name, "added"))
-    db.commit()
-    return render(request, "channel_import.html", app=app, results=results)
+    return redirect(
+        "/channels", f"Channel '{name}' removed{' with its files' if form_bool(delete_files) else ''}."
+    )
 
 
 def _channel_from_info(info: SourceInfo, db: Session) -> Channel:

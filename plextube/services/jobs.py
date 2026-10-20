@@ -6,7 +6,6 @@ import json
 import logging
 import time
 from datetime import date, datetime, timedelta
-from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -81,7 +80,9 @@ def enqueue(
     return job
 
 
-def enqueue_check(session: Session, channel: Channel, backfill: bool = False, priority: int = 5) -> Job | None:
+def enqueue_check(
+    session: Session, channel: Channel, backfill: bool = False, priority: int = 5
+) -> Job | None:
     return enqueue(
         session,
         JOB_CHECK,
@@ -108,7 +109,9 @@ def enqueue_download(session: Session, video: Video, priority: int = 5) -> Job |
     return job
 
 
-def enqueue_plex_sync(session: Session, channel: Channel, empty_trash: bool = False, delay: int | None = None):
+def enqueue_plex_sync(
+    session: Session, channel: Channel, empty_trash: bool = False, delay: int | None = None
+):
     return enqueue(
         session,
         JOB_PLEX_SYNC,
@@ -215,8 +218,25 @@ def check_channel(ctx: JobContext, payload: dict) -> None:
                         ctx.log(f"{entry.id}: not yet available, will retry")
                         continue
                     ctx.log(f"{entry.id}: unavailable, ignored ({msg[:120]})")
-                    other.append((VideoInfo(entry.id, entry.title, None, None, entry.duration, None, None,
-                                            None, entry.url, None, None), VideoStatus.IGNORED, msg[:200]))
+                    other.append(
+                        (
+                            VideoInfo(
+                                entry.id,
+                                entry.title,
+                                None,
+                                None,
+                                entry.duration,
+                                None,
+                                None,
+                                None,
+                                entry.url,
+                                None,
+                                None,
+                            ),
+                            VideoStatus.IGNORED,
+                            msg[:200],
+                        )
+                    )
                     known[entry.id] = (VideoStatus.IGNORED, 0, 0)
                     continue
                 known[entry.id] = (VideoStatus.NEW, 0, 0)
@@ -226,7 +246,13 @@ def check_channel(ctx: JobContext, payload: dict) -> None:
                 if short and not include_shorts:
                     other.append((info, VideoStatus.IGNORED, "short"))
                     continue
-                if backfill and mode == BackfillMode.SINCE and since and info.upload_date and info.upload_date < since:
+                if (
+                    backfill
+                    and mode == BackfillMode.SINCE
+                    and since
+                    and info.upload_date
+                    and info.upload_date < since
+                ):
                     ctx.log(f"{entry.id}: older than {since}, stopping this tab")
                     break
                 if not backfill and since_date and info.upload_date and info.upload_date < since_date:
@@ -281,12 +307,20 @@ def check_channel(ctx: JobContext, payload: dict) -> None:
     metrics.CHECKS.labels(channel=name, status="ok").inc()
     metrics.LAST_CHECK.labels(channel=name).set(time.time())
     ctx.log(
-        f"done: {created} new, {len(other)} ignored/skipped, {len(requeue)} re-queued, {fetched} metadata fetches"
+        f"done: {created} new, {len(other)} ignored/skipped, {len(requeue)} re-queued, "
+        f"{fetched} metadata fetches"
     )
 
 
-def _new_video(channel: Channel, info: VideoInfo, status: str, note: str | None = None, tab: str = "videos",
-               season: int | None = None, episode: int | None = None) -> Video:
+def _new_video(
+    channel: Channel,
+    info: VideoInfo,
+    status: str,
+    note: str | None = None,
+    tab: str = "videos",
+    season: int | None = None,
+    episode: int | None = None,
+) -> Video:
     return Video(
         video_id=info.id,
         channel_id=channel.id,
@@ -350,7 +384,12 @@ def download(ctx: JobContext, payload: dict) -> None:
             if total:
                 metrics.DOWNLOAD_PROGRESS.labels(video_id=video_id).set(done / total)
         elif d.get("status") == "finished":
-            rt.progress[video_id] = {"title": title, "channel": channel_name, "ratio": 1.0, "status": "processing"}
+            rt.progress[video_id] = {
+                "title": title,
+                "channel": channel_name,
+                "ratio": 1.0,
+                "status": "processing",
+            }
 
     rt.progress[video_id] = {"title": title, "channel": channel_name, "ratio": 0.0, "status": "starting"}
     try:
@@ -381,8 +420,13 @@ def download(ctx: JobContext, payload: dict) -> None:
         metrics.DOWNLOAD_BYTES.labels(channel=channel_name).inc(size)
         ctx.log(f"saved {rel} ({size / 1e6:.1f} MB)")
         if app.ntfy_on_new:
-            ok = ntfy(app, f"{channel_name}", f"{title}\nS{season}E{episode:03d}",
-                      tags="tv", click=f"https://www.youtube.com/watch?v={video_id}")
+            ok = ntfy(
+                app,
+                f"{channel_name}",
+                f"{title}\nS{season}E{episode:03d}",
+                tags="tv",
+                click=f"https://www.youtube.com/watch?v={video_id}",
+            )
             metrics.NOTIFICATIONS.labels(status="ok" if ok else "error").inc()
     except VideoUnavailable as exc:
         with session_scope() as s:
@@ -399,8 +443,13 @@ def download(ctx: JobContext, payload: dict) -> None:
             video.error = str(exc)[:2000]
         metrics.DOWNLOADS.labels(channel=channel_name, status="error").inc()
         if app.ntfy_on_error and attempts >= app.max_attempts:
-            ntfy(app, f"plextube: download failed ({channel_name})", f"{title}\n{str(exc)[:300]}",
-                 tags="x", priority=4)
+            ntfy(
+                app,
+                f"plextube: download failed ({channel_name})",
+                f"{title}\n{str(exc)[:300]}",
+                tags="x",
+                priority=4,
+            )
         raise
     finally:
         rt.progress.pop(video_id, None)
@@ -587,16 +636,29 @@ def retention(ctx: JobContext, payload: dict) -> None:
     ctx.log(f"retention done, {total_deleted} video(s) deleted")
 
 
-def _refresh_view_state(ctx: JobContext, s: Session, servers: list, channel: Channel, videos: list[Video]) -> None:
+def _refresh_view_state(
+    ctx: JobContext, s: Session, servers: list, channel: Channel, videos: list[Video]
+) -> None:
     folder = naming.channel_folder(channel.name)
     for sid, name, url, token in servers:
-        show_key = next((pi.show_rating_key for v in videos for pi in v.plex_items
-                         if pi.server_id == sid and pi.show_rating_key), None)
+        show_key = next(
+            (
+                pi.show_rating_key
+                for v in videos
+                for pi in v.plex_items
+                if pi.server_id == sid and pi.show_rating_key
+            ),
+            None,
+        )
         try:
             with PlexClient(url, token) as client:
                 if show_key is None:
                     srv = s.get(PlexServer, sid)
-                    section = client.section(srv.section_id) if srv.section_id else client.find_section(srv.section_title)
+                    section = (
+                        client.section(srv.section_id)
+                        if srv.section_id
+                        else client.find_section(srv.section_title)
+                    )
                     show = client.find_show(section.key, folder) if section else None
                     if show is None:
                         continue

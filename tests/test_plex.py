@@ -8,8 +8,20 @@ BASE = "http://plex.test:32400"
 SECTIONS = {
     "MediaContainer": {
         "Directory": [
-            {"key": "5", "title": "TV Shows", "type": "show", "refreshing": False, "Location": [{"path": "/tv"}]},
-            {"key": "7", "title": "YouTube", "type": "show", "refreshing": True, "Location": [{"path": "/yt"}]},
+            {
+                "key": "5",
+                "title": "TV Shows",
+                "type": "show",
+                "refreshing": False,
+                "Location": [{"path": "/tv"}],
+            },
+            {
+                "key": "7",
+                "title": "YouTube",
+                "type": "show",
+                "refreshing": True,
+                "Location": [{"path": "/yt"}],
+            },
         ]
     }
 }
@@ -30,7 +42,9 @@ def test_sections_and_find():
 @respx.mock
 def test_show_episodes_update():
     respx.get(f"{BASE}/library/sections/7/all").mock(
-        return_value=httpx.Response(200, json={"MediaContainer": {"Metadata": [{"ratingKey": "42", "title": "Techmoan"}]}})
+        return_value=httpx.Response(
+            200, json={"MediaContainer": {"Metadata": [{"ratingKey": "42", "title": "Techmoan"}]}}
+        )
     )
     respx.get(f"{BASE}/library/metadata/42/allLeaves").mock(
         return_value=httpx.Response(
@@ -60,7 +74,14 @@ def test_show_episodes_update():
         c.update(7, "99", EPISODE, {"title": "T", "summary": "S"})
         c.refresh(7, "/yt/Techmoan")
     params = dict(put.calls.last.request.url.params)
-    assert params == {"type": "4", "id": "99", "title": "T", "title.locked": "1", "summary": "S", "summary.locked": "1"}
+    assert params == {
+        "type": "4",
+        "id": "99",
+        "title": "T",
+        "title.locked": "1",
+        "summary": "S",
+        "summary.locked": "1",
+    }
     assert refresh.calls.last.request.url.params["path"] == "/yt/Techmoan"
 
 
