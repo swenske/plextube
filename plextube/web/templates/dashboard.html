@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="grid stats">
+  <article><h3>{{ channel_count }}</h3><small>channels</small></article>
+  <article><h3>{{ videos.get('done', 0) }}</h3><small>episodes · {{ size | size }}</small></article>
+  <article><h3>{{ (videos.get('new', 0) + videos.get('queued', 0) + videos.get('downloading', 0)) }}</h3><small>pending downloads</small></article>
+  <article><h3>{{ videos.get('failed', 0) }}</h3><small>failed</small></article>
+  <article>
+    {% if disk %}<h3>{{ disk[1] | size }}</h3><small>free of {{ disk[0] | size }}</small>{% else %}<h3>?</h3><small>media volume</small>{% endif %}
+  </article>
+</div>
+
+<div hx-get="/partials/activity" hx-trigger="every 4s" hx-swap="innerHTML">
+  {% include "partials/activity.html" %}
+</div>
+
+<div class="grid">
+  <article>
+    <header><strong>Plex servers</strong></header>
+    {% if servers %}
+    <table class="compact">
+      {% for s in servers %}
+      <tr>
+        <td>{{ s.name }}</td>
+        <td><small class="muted">{{ s.url }}</small></td>
+        <td>{% if not s.enabled %}<span class="badge">disabled</span>{% elif s.last_error %}<span class="badge error" title="{{ s.last_error }}">error</span>{% elif s.last_ok %}<span class="badge ok">ok</span>{% else %}<span class="badge">untested</span>{% endif %}</td>
+        <td><small class="muted">{{ s.last_ok | ago if s.last_ok else '' }}</small></td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="muted">No Plex server configured. <a href="/settings">Add one</a>.</p>{% endif %}
+  </article>
+  <article>
+    <header><strong>System</strong></header>
+    <table class="compact">
+      <tr><td>yt-dlp</td><td>{{ ytdlp_version }}</td></tr>
+      <tr><td>Next scheduled check</td><td>{{ next_check.strftime('%Y-%m-%d %H:%M') if next_check else '-' }} (every {{ app.check_interval_minutes }} min)</td></tr>
+      <tr><td>Started</td><td>{{ started_at | ago }}</td></tr>
+      <tr><td>PO token provider</td><td>{{ bgutil or 'not configured' }}</td></tr>
+      <tr><td>cookies.txt</td><td>{{ 'present' if cookies else 'none' }}{{ ' (enabled)' if cookies and app.cookies_enabled }}</td></tr>
+      <tr><td>ntfy</td><td>{{ app.ntfy_topic if app.ntfy_configured else 'off' }}</td></tr>
+    </table>
+  </article>
+</div>
+
+{% if channels_err %}
+<article>
+  <header><strong>Channels in error</strong></header>
+  <table class="compact">
+    {% for c in channels_err %}
+    <tr><td><a href="/channels/{{ c.id }}">{{ c.name }}</a></td><td><small>{{ c.last_error[:200] }}</small></td><td><small class="muted">{{ c.last_checked | ago }}</small></td></tr>
+    {% endfor %}
+  </table>
+</article>
+{% endif %}
+
+<article>
+  <header><strong>Recently downloaded</strong></header>
+  {% if recent %}
+  <table class="compact">
+    {% for v in recent %}
+    <tr>
+      <td><a href="/channels/{{ v.channel_id }}">{{ v.channel.name }}</a></td>
+      <td><a href="/videos/{{ v.id }}">{{ v.code }}</a> <span class="ellipsis">{{ v.title }}</span></td>
+      <td><small class="muted">{{ v.size | size }}</small></td>
+      <td><small class="muted">{{ v.downloaded_at | ago }}</small></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">Nothing yet.</p>{% endif %}
+</article>
+
+{% if failed %}
+<article>
+  <header><strong>Failed downloads</strong></header>
+  <table class="compact">
+    {% for v in failed %}
+    <tr>
+      <td><a href="/channels/{{ v.channel_id }}">{{ v.channel.name }}</a></td>
+      <td><a href="/videos/{{ v.id }}">{{ v.title }}</a></td>
+      <td><small>{{ (v.error or '')[:160] }}</small></td>
+      <td class="actions"><form class="inline-form" hx-post="/videos/{{ v.id }}/download"><button class="small">Retry</button></form></td>
+    </tr>
+    {% endfor %}
+  </table>
+</article>
+{% endif %}
+{% endblock %}

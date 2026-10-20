@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Activity{% endblock %}
+{% block content %}
+<div style="display:flex; justify-content: space-between; align-items:center;">
+  <h2>Activity</h2>
+  <div class="actions">
+    <form class="inline-form" hx-post="/jobs/retention"><button class="small secondary">Run retention</button></form>
+    <form class="inline-form" hx-post="/jobs/posters"><button class="small secondary">Refresh posters</button></form>
+    <form class="inline-form" hx-post="/jobs/clear"><button class="small secondary outline">Clear finished</button></form>
+  </div>
+</div>
+<p><a href="/activity">all</a>{% for st in ('queued', 'running', 'done', 'failed', 'cancelled') %} · <a href="/activity?status={{ st }}"><span class="badge {{ st }}">{{ st }}</span></a>{% endfor %}</p>
+<table class="compact">
+  <thead><tr><th>#</th><th>Type</th><th>Label</th><th>Status</th><th>Created</th><th>Duration</th><th></th></tr></thead>
+  <tbody>
+  {% for j in jobs %}
+  <tr>
+    <td><a href="/jobs/{{ j.id }}">{{ j.id }}</a></td>
+    <td>{{ j.type }}</td>
+    <td><span class="ellipsis">{{ j.label }}</span>{% if j.error %}<br><small class="muted">{{ j.error[:120] }}</small>{% endif %}</td>
+    <td><span class="badge {{ j.status }}">{{ j.status }}</span></td>
+    <td><small class="muted">{{ j.created_at | ago }}{% if j.run_after and j.status == 'queued' %} (not before {{ j.run_after.strftime('%H:%M:%S') }}){% endif %}</small></td>
+    <td><small>{{ '%.0f s' % j.duration if j.duration else '' }}</small></td>
+    <td>{% if j.status == 'queued' %}<form class="inline-form" hx-post="/jobs/{{ j.id }}/cancel"><button class="small secondary">Cancel</button></form>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

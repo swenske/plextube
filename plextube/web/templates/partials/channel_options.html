@@ -1,0 +1,32 @@
+<fieldset class="cols">
+  <label><input type="checkbox" name="enabled" {{ 'checked' if c is none or c.enabled }}> Enabled</label>
+  <label><input type="checkbox" name="include_streams" {{ 'checked' if c and c.include_streams }}> Include live streams (replays)</label>
+  <label><input type="checkbox" name="include_shorts" {{ 'checked' if c and c.include_shorts }}> Include Shorts</label>
+</fieldset>
+<fieldset class="cols">
+  <label>Max quality
+    <select name="max_height">
+      <option value="" {{ 'selected' if c is none or c.max_height is none }}>default ({{ app.default_max_height }}p)</option>
+      {% for h in (2160, 1440, 1080, 720, 480) %}<option value="{{ h }}" {{ 'selected' if c and c.max_height == h }}>{{ h }}p</option>{% endfor %}
+    </select>
+  </label>
+  <label>Codec
+    <select name="prefer_h264">
+      <option value="" {{ 'selected' if c is none or c.prefer_h264 is none }}>default ({{ 'H.264 preferred' if app.default_prefer_h264 else 'best' }})</option>
+      <option value="1" {{ 'selected' if c and c.prefer_h264 == true }}>prefer H.264 (direct play)</option>
+      <option value="0" {{ 'selected' if c and c.prefer_h264 == false }}>best available (VP9/AV1)</option>
+    </select>
+  </label>
+  <label>SponsorBlock chapters
+    <select name="sponsorblock">
+      <option value="" {{ 'selected' if c is none or c.sponsorblock is none }}>default ({{ 'on' if app.sponsorblock_enabled else 'off' }})</option>
+      <option value="1" {{ 'selected' if c and c.sponsorblock == true }}>on</option>
+      <option value="0" {{ 'selected' if c and c.sponsorblock == false }}>off</option>
+    </select>
+  </label>
+  <label>Subtitle languages <input name="subtitles_langs" value="{{ c.subtitles_langs if c and c.subtitles_langs is not none else '' }}" placeholder="default: {{ app.subtitles_langs or 'none' }}"></label>
+</fieldset>
+<fieldset class="cols">
+  <label>Keep only the last N episodes <input type="number" name="keep_last_n" min="0" value="{{ c.keep_last_n if c and c.keep_last_n is not none else '' }}" placeholder="default: {{ app.default_keep_last_n or 'unlimited' }}"></label>
+  <label>Delete N days after being watched <input type="number" name="delete_after_watched_days" min="0" value="{{ c.delete_after_watched_days if c and c.delete_after_watched_days is not none else '' }}" placeholder="default: {{ app.default_delete_after_watched_days or 'never' }}"></label>
+</fieldset>

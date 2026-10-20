@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ c.name }}{% endblock %}
+{% block content %}
+<h2>Edit {{ c.name }}</h2>
+<form method="post" action="/channels/{{ c.id }}/edit">
+  <label>Folder / show name <input name="name" value="{{ c.name }}" required>
+    <small class="muted">Renaming moves the folder on disk and triggers a Plex sync.</small></label>
+  {% include "partials/channel_options.html" %}
+  <p><small class="muted">Backfill: {{ c.backfill_mode }} {{ c.backfill_value or '' }}{% if c.since_date %} · videos older than {{ c.since_date }} are skipped{% endif %}</small></p>
+  <button type="submit">Save</button>
+</form>
+<hr>
+<form method="post" action="/channels/{{ c.id }}/delete" onsubmit="return confirm('Remove this channel from plextube?')">
+  <label><input type="checkbox" name="delete_files"> Also delete the downloaded files</label>
+  <button class="secondary">Remove channel</button>
+</form>
+{% endblock %}

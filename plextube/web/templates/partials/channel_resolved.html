@@ -1,0 +1,34 @@
+{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+{% if info %}
+<article>
+  <header style="display:flex; gap:1rem; align-items:center;">
+    {% if info.avatar_url %}<img class="avatar" src="{{ info.avatar_url }}" alt="">{% endif %}
+    <div><strong>{{ info.name }}</strong> <span class="badge">{{ info.kind }}</span><br>
+      <small class="muted">{{ info.handle or '' }} {{ info.youtube_id }}{% if info.entry_count %} · {{ info.entry_count }} videos{% endif %}</small></div>
+  </header>
+  {% if info.description %}<p><small>{{ info.description[:400] }}{% if info.description | length > 400 %}…{% endif %}</small></p>{% endif %}
+  <form method="post" action="/channels">
+    <input type="hidden" name="youtube_id" value="{{ info.youtube_id }}">
+    <input type="hidden" name="kind" value="{{ info.kind }}">
+    <input type="hidden" name="handle" value="{{ info.handle or '' }}">
+    <input type="hidden" name="url" value="{{ info.url }}">
+    <input type="hidden" name="avatar_url" value="{{ info.avatar_url or '' }}">
+    <input type="hidden" name="description" value="{{ info.description or '' }}">
+    <label>Folder / show name <input name="name" value="{{ info.name }}" required></label>
+    <fieldset class="cols">
+      <label>Backfill
+        <select name="backfill_mode">
+          <option value="last_n" selected>last N videos</option>
+          <option value="since">videos published since a date</option>
+          <option value="all">everything</option>
+        </select>
+      </label>
+      <label>N <input type="number" name="backfill_n" value="{{ app.default_backfill_n }}" min="0"></label>
+      <label>Since <input type="date" name="backfill_since"></label>
+    </fieldset>
+    {% set c = none %}
+    {% include "partials/channel_options.html" %}
+    <button type="submit">Add channel</button>
+  </form>
+</article>
+{% endif %}

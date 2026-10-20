@@ -1,0 +1,43 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from plextube.db.models import User
+from plextube.main import create_app
+from plextube.security import hash_password
+
+
+@pytest.fixture(scope="module")
+def client():
+    app = create_app()
+    return TestClient(app, follow_redirects=False)
+
+
+@pytest.fixture(autouse=True)
+def admin(db):
+    if not db.query(User).filter_by(username="admin").first():
+        db.add(User(username="admin", password_hash=hash_password("test-password")))
+        db.commit()
+
+
+def test_redirects_anonymous(client):
+    r = client.get("/")
+    assert r.status_code == 303 and r.headers["location"].startswith("/login")
+    r = client.get("/channels", headers={"HX-Request": "true"})
+    assert r.status_code == 401 and r.headers["HX-Redirect"] == "/login"
+
+
+def test_login_and_pages(client):
+    r = client.post("/login", data={"username": "admin", "password": "nope"})
+    assert r.status_code == 401
+    r = client.post("/login", data={"username": "admin", "password": "test-password", "next": "/channels"})
+    assert r.status_code == 303 and r.headers["location"] == "/channels"
+    cookie = r.cookies.get("pt_session")
+    assert cookie
+    for path in ("/", "/channels", "/channels/new", "/channels/import", "/activity", "/settings"):
+        r = client.get(path, cookies={"pt_session": cookie})
+        assert r.status_code == 200, path
+
+
+def test_metrics_public(client):
+    r = client.get("/metrics")
+    assert r.status_code == 200 and b"plextube_videos" in r.content

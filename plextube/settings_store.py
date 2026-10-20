@@ -1,0 +1,102 @@
+"""Application settings stored in the database (editable from the UI)."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field, fields
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .db.models import Setting
+
+
+@dataclass
+class AppSettings:
+    check_interval_minutes: int = 60
+    check_limit: int = 30  # flat entries inspected per tab on an incremental check
+    download_concurrency: int = 1
+    default_max_height: int = 1080
+    default_prefer_h264: bool = True
+    subtitles_langs: str = "fr,en"
+    auto_subs: bool = False
+    sponsorblock_enabled: bool = True
+    sponsorblock_categories: str = "sponsor,selfpromo,intro,outro,interaction"
+    sleep_requests: float = 1.0
+    sleep_interval: int = 2
+    max_sleep_interval: int = 6
+    player_clients: str = ""
+    cookies_enabled: bool = False
+    ntfy_url: str = ""
+    ntfy_topic: str = ""
+    ntfy_token: str = ""
+    ntfy_on_new: bool = True
+    ntfy_on_error: bool = True
+    default_backfill_n: int = 5
+    default_keep_last_n: int = 0
+    default_delete_after_watched_days: int = 0
+    retention_hour: int = 4
+    plex_sync_debounce: int = 30
+    max_attempts: int = 3
+    extra: dict = field(default_factory=dict)
+
+    @property
+    def subtitle_lang_list(self) -> list[str]:
+        return [x.strip() for x in self.subtitles_langs.split(",") if x.strip()]
+
+    @property
+    def sponsorblock_category_list(self) -> list[str]:
+        return [x.strip() for x in self.sponsorblock_categories.split(",") if x.strip()]
+
+    @property
+    def player_client_list(self) -> list[str]:
+        return [x.strip() for x in self.player_clients.split(",") if x.strip()]
+
+    @property
+    def ntfy_configured(self) -> bool:
+        return bool(self.ntfy_url and self.ntfy_topic)
+
+
+FIELD_TYPES = {f.name: f.type for f in fields(AppSettings) if f.name != "extra"}
+
+
+def load_settings(session: Session) -> AppSettings:
+    rows = session.execute(select(Setting)).scalars().all()
+    values: dict[str, Any] = {}
+    for row in rows:
+        if row.key in FIELD_TYPES:
+            try:
+                values[row.key] = json.loads(row.value)
+            except ValueError:
+                continue
+    return AppSettings(**values)
+
+
+def save_settings(session: Session, values: dict[str, Any]) -> AppSettings:
+    for key, value in values.items():
+        if key not in FIELD_TYPES:
+            continue
+        row = session.get(Setting, key)
+        encoded = json.dumps(value)
+        if row is None:
+            session.add(Setting(key=key, value=encoded))
+        else:
+            row.value = encoded
+    session.flush()
+    return load_settings(session)
+
+
+def coerce(key: str, raw: str | None, current: AppSettings) -> Any:
+    """Convert a form value to the type of the settings field."""
+    typ = FIELD_TYPES[key]
+    if typ == "bool" or typ is bool:
+        return raw in ("1", "true", "on", "yes")
+    if raw is None:
+        return getattr(current, key)
+    raw = raw.strip()
+    if typ == "int" or typ is int:
+        return int(raw or 0)
+    if typ == "float" or typ is float:
+        return float(raw or 0)
+    return raw

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Import channels{% endblock %}
+{% block content %}
+<h2>Import a list of channels</h2>
+<form method="post" action="/channels/import">
+  <label>One URL per line (channel, @handle or playlist)
+    <textarea name="urls" rows="12" placeholder="https://www.youtube.com/@Techmoan&#10;https://www.youtube.com/@Vilebrequin"></textarea></label>
+  <label>Backfill: last N videos per channel (0 = everything) <input type="number" name="backfill_n" value="{{ app.default_backfill_n }}" min="0"></label>
+  <button type="submit">Import</button>
+  <small class="muted">Each URL is resolved on YouTube before being added; this can take a few seconds per line.</small>
+</form>
+{% if results %}
+<article>
+  <header><strong>Result</strong></header>
+  <table class="compact">
+    {% for url, name, state in results %}
+    <tr><td><small>{{ url }}</small></td><td>{{ name or '' }}</td><td><span class="badge {{ 'ok' if state == 'added' else 'skipped' if state == 'already present' else 'error' }}">{{ state }}</span></td></tr>
+    {% endfor %}
+  </table>
+</article>
+{% endif %}
+{% endblock %}

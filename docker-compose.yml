@@ -1,0 +1,45 @@
+# Production layout used on lgstraefik01 (/opt/docker/plextube). Adapt the volumes and labels.
+services:
+  plextube:
+    image: registry.sw-servers.net:8443/swenske/plextube:latest
+    container_name: plextube
+    restart: unless-stopped
+    user: "1000:1000"
+    environment:
+      TZ: ${TZ:-Europe/Paris}
+      PLEXTUBE_SECRET_KEY: ${PLEXTUBE_SECRET_KEY:?set it in .env}
+      PLEXTUBE_ADMIN_PASSWORD: ${PLEXTUBE_ADMIN_PASSWORD:-}
+      PLEXTUBE_BGUTIL_URL: http://bgutil:4416
+      PLEXTUBE_BASE_URL: https://plextube.int.sw-servers.net
+    volumes:
+      - ./data:/data
+      - /mnt/lgsnas01/videos/YouTube:/media
+    networks:
+      - plextube-internal
+      - traefik.int
+    depends_on:
+      - bgutil
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik.int"
+      - "traefik.http.routers.plextube.entrypoints=websecure"
+      - "traefik.http.routers.plextube.tls=true"
+      - "traefik.http.routers.plextube.rule=Host(`plextube.int.sw-servers.net`)"
+      - "traefik.http.services.plextube-service.loadbalancer.server.port=8080"
+      - "traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https"
+
+  # PO token provider for yt-dlp (unauthenticated: internal network only, never publish the port)
+  bgutil:
+    image: brainicism/bgutil-ytdlp-pot-provider:2.0.2-deno
+    container_name: plextube-bgutil
+    restart: unless-stopped
+    init: true
+    networks:
+      - plextube-internal
+    labels:
+      - "traefik.enable=false"
+
+networks:
+  plextube-internal: {}
+  traefik.int:
+    external: true

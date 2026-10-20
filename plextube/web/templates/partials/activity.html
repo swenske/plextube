@@ -1,0 +1,34 @@
+<article>
+  <header><strong>Now</strong> <small class="muted">{{ running | length }} running, {{ queued }} queued</small></header>
+  {% if running %}
+  <table class="compact">
+    {% for j in running %}
+    <tr>
+      <td><span class="badge running">{{ j.type }}</span></td>
+      <td>
+        {{ j.label }}
+      </td>
+      <td><small class="muted">{{ j.started_at | ago }}</small></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% for vid, p in progress.items() %}
+    <div>
+      <small>{{ p.channel }} · {{ p.title }} — {{ p.status }}{% if p.speed %} · {{ (p.speed / 1e6) | round(1) }} MB/s{% endif %}{% if p.eta %} · eta {{ p.eta }}s{% endif %}</small>
+      <progress value="{{ (p.ratio * 100) | round }}" max="100"></progress>
+    </div>
+  {% endfor %}
+  {% else %}
+  <p class="muted">Idle.</p>
+  {% endif %}
+  {% if failed_jobs %}
+  <details>
+    <summary><small>{{ failed_jobs | length }} failed job(s) in the last 24 h</small></summary>
+    <table class="compact">
+      {% for j in failed_jobs %}
+      <tr><td><a href="/jobs/{{ j.id }}">#{{ j.id }}</a></td><td>{{ j.type }}</td><td>{{ j.label }}</td><td><small>{{ (j.error or '')[:140] }}</small></td></tr>
+      {% endfor %}
+    </table>
+  </details>
+  {% endif %}
+</article>

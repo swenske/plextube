@@ -1,0 +1,12 @@
+.git
+.gitignore
+.venv
+data
+media
+tests
+**/__pycache__
+*.egg-info
+.pytest_cache
+.ruff_cache
+.env
+docker-compose.yml

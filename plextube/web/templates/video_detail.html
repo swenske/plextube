@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ v.title }}{% endblock %}
+{% block content %}
+<p><a href="/channels/{{ v.channel_id }}">← {{ v.channel.name }}</a></p>
+<article>
+  <header style="display:flex; gap:1rem;">
+    {% if v.thumbnail_url %}<img class="thumb" src="{{ v.thumbnail_url }}" alt="">{% endif %}
+    <div>
+      <h3 style="margin:0">{{ v.code }} {{ v.title }}</h3>
+      <small class="muted"><a href="{{ v.watch_url }}" target="_blank" rel="noopener">{{ v.video_id }}</a> · published {{ v.upload_date or '?' }} · {{ v.duration | duration }}</small>
+      <br><span class="badge {{ v.status }}">{{ v.status }}</span>{% if v.is_short %} <span class="badge">short</span>{% endif %} <small class="muted">{{ v.note or '' }} · {{ v.attempts }} attempt(s)</small>
+    </div>
+  </header>
+  {% if v.error %}<pre class="log">{{ v.error }}</pre>{% endif %}
+  {% if v.file_path %}<p><code>{{ v.file_path }}</code> ({{ v.size | size }}, downloaded {{ v.downloaded_at | ago }})</p>{% endif %}
+  {% if files %}<ul>{% for f in files %}<li><small>{{ f.name }}</small></li>{% endfor %}</ul>{% endif %}
+  {% if v.plex_items %}
+  <table class="compact">
+    <thead><tr><th>Plex server</th><th>rating key</th><th>synced</th><th>views</th><th>last viewed</th></tr></thead>
+    {% for pi in v.plex_items %}<tr><td>{{ pi.server.name }}</td><td>{{ pi.rating_key }}</td><td>{{ pi.synced_at | ago }}</td><td>{{ pi.view_count }}</td><td>{{ pi.last_viewed_at or '' }}</td></tr>{% endfor %}
+  </table>
+  {% endif %}
+  <footer class="actions">
+    {% if v.status in ('failed', 'skipped', 'ignored', 'deleted', 'new') %}<form class="inline-form" hx-post="/videos/{{ v.id }}/download"><button class="small">Download</button></form>{% endif %}
+    {% if v.status in ('new', 'queued', 'failed', 'skipped') %}<form class="inline-form" hx-post="/videos/{{ v.id }}/ignore"><button class="small secondary">Ignore</button></form>{% endif %}
+    {% if v.status == 'done' %}
+      <form class="inline-form" hx-post="/videos/{{ v.id }}/resync"><button class="small secondary">Re-sync Plex</button></form>
+      <form class="inline-form" hx-post="/videos/{{ v.id }}/delete" hx-confirm="Delete the files of this episode?"><button class="small secondary">Delete files</button></form>
+    {% endif %}
+  </footer>
+  {% if v.description %}<details><summary>Description</summary><pre class="log">{{ v.description }}</pre></details>{% endif %}
+</article>
+{% endblock %}

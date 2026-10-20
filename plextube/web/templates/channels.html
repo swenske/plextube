@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Channels{% endblock %}
+{% block content %}
+<div style="display:flex; justify-content: space-between; align-items: center;">
+  <h2>Channels</h2>
+  <div><a href="/channels/new" role="button">Add</a> <a href="/channels/import" role="button" class="secondary">Import list</a></div>
+</div>
+{% if rows %}
+<table class="compact">
+  <thead><tr><th></th><th>Name</th><th>Episodes</th><th>Pending</th><th>Failed</th><th>Size</th><th>Last check</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td>{% if r.c.avatar_url %}<img class="avatar" src="{{ r.c.avatar_url }}" alt="" loading="lazy">{% endif %}</td>
+    <td>
+      <a href="/channels/{{ r.c.id }}">{{ r.c.name }}</a>
+      {% if not r.c.enabled %}<span class="badge">paused</span>{% endif %}
+      {% if r.c.kind == 'playlist' %}<span class="badge">playlist</span>{% endif %}
+      {% if r.c.last_error %}<span class="badge error" title="{{ r.c.last_error }}">error</span>{% endif %}
+      <br><small class="muted">{{ r.c.handle or r.c.youtube_id }}</small>
+    </td>
+    <td>{{ r.done }}</td>
+    <td>{{ r.pending or '' }}</td>
+    <td>{{ r.failed or '' }}</td>
+    <td>{{ r.size | size }}</td>
+    <td><small class="muted">{{ r.c.last_checked | ago }}</small></td>
+    <td class="actions">
+      <form class="inline-form" hx-post="/channels/{{ r.c.id }}/check"><button class="small">Check</button></form>
+      <form class="inline-form" hx-post="/channels/{{ r.c.id }}/toggle"><button class="small secondary">{{ 'Pause' if r.c.enabled else 'Resume' }}</button></form>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No channel yet. <a href="/channels/new">Add one</a> or <a href="/channels/import">import a list</a>.</p>
+{% endif %}
+{% endblock %}

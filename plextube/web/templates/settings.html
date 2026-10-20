@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h2>Settings</h2>
+
+<article>
+  <header><strong>Plex servers</strong></header>
+  {% for s in servers %}
+  <details class="card">
+    <summary>{{ s.name }} <small class="muted">{{ s.url }}</small>
+      {% if not s.enabled %}<span class="badge">disabled</span>{% elif s.last_error %}<span class="badge error">error</span>{% elif s.last_ok %}<span class="badge ok">ok</span>{% endif %}
+      {% if s.version %}<small class="muted">· Plex {{ s.version }}</small>{% endif %}
+    </summary>
+    {% if s.last_error %}<p><small class="badge error">{{ s.last_error }}</small></p>{% endif %}
+    <form method="post" action="/settings/plex/{{ s.id }}/edit">
+      <fieldset class="cols">
+        <label>URL <input name="url" value="{{ s.url }}" required></label>
+        <label>Token <input type="password" name="token" placeholder="(unchanged)" autocomplete="off"></label>
+        <label>Library name <input name="section_title" value="{{ s.section_title }}"> <small class="muted">section id {{ s.section_id or '?' }}</small></label>
+        <label>Path of the media folder on this server <input name="path_prefix" value="{{ s.path_prefix }}"></label>
+      </fieldset>
+      <label><input type="checkbox" name="enabled" {{ 'checked' if s.enabled }}> Enabled</label>
+      <button class="small">Save</button>
+    </form>
+    <form class="inline-form" method="post" action="/settings/plex/{{ s.id }}/test"><button class="small secondary">Test</button></form>
+    <form class="inline-form" method="post" action="/settings/plex/{{ s.id }}/delete" onsubmit="return confirm('Remove this server?')"><button class="small secondary outline">Remove</button></form>
+  </details>
+  {% endfor %}
+  <details class="card">
+    <summary>Add a server</summary>
+    <form method="post" action="/settings/plex">
+      <fieldset class="cols">
+        <label>Name <input name="name" placeholder="sebflix" required></label>
+        <label>URL <input name="url" placeholder="http://10.1.0.113:32400" required></label>
+        <label>Token <input type="password" name="token" required autocomplete="off"></label>
+        <label>Library name <input name="section_title" value="YouTube"></label>
+        <label>Path of the media folder on this server <input name="path_prefix" value="{{ default_prefix }}"></label>
+      </fieldset>
+      <button class="small">Add</button>
+      <small class="muted">The library must exist on the server: type "TV Shows", agent "Personal Media Shows", folder = the path above (what plextube sees as {{ media_dir }}).</small>
+    </form>
+  </details>
+</article>
+
+<form method="post" action="/settings">
+<article>
+  <header><strong>Downloads</strong></header>
+  <fieldset class="cols">
+    <label>Check interval (minutes) <input type="number" name="check_interval_minutes" min="5" value="{{ app.check_interval_minutes }}"></label>
+    <label>Entries inspected per check <input type="number" name="check_limit" min="5" max="200" value="{{ app.check_limit }}"></label>
+    <label>Parallel downloads <input type="number" name="download_concurrency" min="1" max="4" value="{{ app.download_concurrency }}"></label>
+    <label>Attempts before giving up <input type="number" name="max_attempts" min="1" max="10" value="{{ app.max_attempts }}"></label>
+    <label>Default backfill (last N) <input type="number" name="default_backfill_n" min="0" value="{{ app.default_backfill_n }}"></label>
+    <label>Default max quality
+      <select name="default_max_height">{% for h in (2160, 1440, 1080, 720, 480) %}<option value="{{ h }}" {{ 'selected' if app.default_max_height == h }}>{{ h }}p</option>{% endfor %}</select></label>
+  </fieldset>
+  <fieldset class="cols">
+    <input type="hidden" name="_present_default_prefer_h264" value="1"><label><input type="checkbox" name="default_prefer_h264" {{ 'checked' if app.default_prefer_h264 }}> Prefer H.264/AAC (direct play on TVs)</label>
+    <input type="hidden" name="_present_sponsorblock_enabled" value="1"><label><input type="checkbox" name="sponsorblock_enabled" {{ 'checked' if app.sponsorblock_enabled }}> SponsorBlock chapters</label>
+    <input type="hidden" name="_present_auto_subs" value="1"><label><input type="checkbox" name="auto_subs" {{ 'checked' if app.auto_subs }}> Also download auto-generated subtitles</label>
+  </fieldset>
+  <fieldset class="cols">
+    <label>Subtitle languages <input name="subtitles_langs" value="{{ app.subtitles_langs }}" placeholder="fr,en (empty = none)"></label>
+    <label>SponsorBlock categories <input name="sponsorblock_categories" value="{{ app.sponsorblock_categories }}"></label>
+    <label>Pause between requests (s) <input type="number" step="0.5" name="sleep_requests" value="{{ app.sleep_requests }}"></label>
+    <label>Pause between downloads (s) <input type="number" name="sleep_interval" value="{{ app.sleep_interval }}"></label>
+    <label>YouTube player clients <input name="player_clients" value="{{ app.player_clients }}" placeholder="default (e.g. mweb,tv,web_safari)"></label>
+    <label>Plex sync delay after a download (s) <input type="number" name="plex_sync_debounce" min="0" value="{{ app.plex_sync_debounce }}"></label>
+  </fieldset>
+</article>
+<article>
+  <header><strong>Retention defaults</strong></header>
+  <fieldset class="cols">
+    <label>Keep only the last N episodes (0 = unlimited) <input type="number" name="default_keep_last_n" min="0" value="{{ app.default_keep_last_n }}"></label>
+    <label>Delete N days after being watched (0 = never) <input type="number" name="default_delete_after_watched_days" min="0" value="{{ app.default_delete_after_watched_days }}"></label>
+    <label>Retention runs daily at (hour) <input type="number" name="retention_hour" min="0" max="23" value="{{ app.retention_hour }}"></label>
+  </fieldset>
+  <small class="muted">Watched state is read from Plex (the account owning the token). Deleted episodes are remembered and never downloaded again unless asked.</small>
+</article>
+<article>
+  <header><strong>Notifications (ntfy)</strong></header>
+  <fieldset class="cols">
+    <label>Server URL <input name="ntfy_url" value="{{ app.ntfy_url }}" placeholder="https://ntfy.sw-servers.net"></label>
+    <label>Topic <input name="ntfy_topic" value="{{ app.ntfy_topic }}"></label>
+    <label>Access token <input type="password" name="ntfy_token" value="{{ app.ntfy_token }}" autocomplete="off"></label>
+  </fieldset>
+  <fieldset class="cols">
+    <input type="hidden" name="_present_ntfy_on_new" value="1"><label><input type="checkbox" name="ntfy_on_new" {{ 'checked' if app.ntfy_on_new }}> New episode downloaded</label>
+    <input type="hidden" name="_present_ntfy_on_error" value="1"><label><input type="checkbox" name="ntfy_on_error" {{ 'checked' if app.ntfy_on_error }}> Repeated failures</label>
+  </fieldset>
+</article>
+<button type="submit">Save settings</button>
+</form>
+<form class="inline-form" method="post" action="/settings/ntfy/test"><button class="small secondary">Send a test notification</button></form>
+
+<article>
+  <header><strong>YouTube access</strong></header>
+  <p><small>PO token provider: {{ bgutil or 'not configured (set PLEXTUBE_BGUTIL_URL)' }}.</small></p>
+  <p>cookies.txt: {{ 'present' if cookies else 'none' }}{% if cookies %} ({{ 'enabled' if app.cookies_enabled else 'disabled' }}){% endif %}</p>
+  <form method="post" action="/settings/cookies" enctype="multipart/form-data">
+    <fieldset role="group">
+      <input type="file" name="file" accept=".txt" required>
+      <button class="small">Upload</button>
+    </fieldset>
+    <small class="muted">Netscape format, exported from a browser logged into a throwaway YouTube account. Only needed if YouTube blocks the server ("Sign in to confirm you're not a bot").</small>
+  </form>
+  {% if cookies %}
+  <form method="post" action="/settings">
+    <input type="hidden" name="_present_cookies_enabled" value="1">
+    <label><input type="checkbox" name="cookies_enabled" {{ 'checked' if app.cookies_enabled }}> Use cookies.txt</label>
+    <button class="small">Apply</button>
+  </form>
+  <form method="post" action="/settings/cookies/delete"><button class="small secondary">Remove cookies.txt</button></form>
+  {% endif %}
+</article>
+
+<article>
+  <header><strong>Password</strong></header>
+  <form method="post" action="/settings/password">
+    <fieldset class="cols">
+      <label>Current <input type="password" name="current" required autocomplete="current-password"></label>
+      <label>New <input type="password" name="new" required minlength="8" autocomplete="new-password"></label>
+      <label>Confirm <input type="password" name="confirm" required autocomplete="new-password"></label>
+    </fieldset>
+    <button class="small">Change password</button>
+  </form>
+</article>
+{% endblock %}
