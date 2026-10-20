@@ -50,6 +50,7 @@
     <label>Entries inspected per check <input type="number" name="check_limit" min="5" max="200" value="{{ app.check_limit }}"></label>
     <label>Parallel downloads <input type="number" name="download_concurrency" min="1" max="4" value="{{ app.download_concurrency }}"></label>
     <label>Attempts before giving up <input type="number" name="max_attempts" min="1" max="10" value="{{ app.max_attempts }}"></label>
+    <label>Retry failed videos again after (hours) <input type="number" name="retry_failed_after_hours" min="1" value="{{ app.retry_failed_after_hours }}"></label>
     <label>Default backfill (last N) <input type="number" name="default_backfill_n" min="0" value="{{ app.default_backfill_n }}"></label>
     <label>Default max quality
       <select name="default_max_height">{% for h in (2160, 1440, 1080, 720, 480) %}<option value="{{ h }}" {{ 'selected' if app.default_max_height == h }}>{{ h }}p</option>{% endfor %}</select></label>

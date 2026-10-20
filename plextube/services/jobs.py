@@ -176,7 +176,16 @@ def check_channel(ctx: JobContext, payload: dict) -> None:
             ctx.log("channel no longer exists")
             return
         app = load_settings(s)
-        known = {v.video_id: (v.status, v.attempts, v.id) for v in channel.videos}
+        retry_before = datetime.now() - timedelta(hours=app.retry_failed_after_hours)
+        known = {
+            v.video_id: (
+                v.status,
+                # failed videos are retried max_attempts times, then once per retry window
+                0 if (v.last_attempt_at and v.last_attempt_at < retry_before) else v.attempts,
+                v.id,
+            )
+            for v in channel.videos
+        }
         tabs = channel.tab_urls
         name = channel.name
         include_shorts = channel.include_shorts
@@ -353,6 +362,7 @@ def download(ctx: JobContext, payload: dict) -> None:
         options = download_options(app, channel)
         video.status = VideoStatus.DOWNLOADING
         video.attempts = (video.attempts or 0) + 1
+        video.last_attempt_at = datetime.now()
         video.error = None
         attempts = video.attempts
         video_id, title, season, episode = video.video_id, video.title, video.season, video.episode

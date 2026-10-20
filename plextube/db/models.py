@@ -130,6 +130,7 @@ class Video(Base):
     file_path: Mapped[str | None] = mapped_column(String(1024))  # relative to the media root
     size: Mapped[int | None] = mapped_column(Integer)
     attempts: Mapped[int] = mapped_column(Integer, default=0)
+    last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime)
     error: Mapped[str | None] = mapped_column(Text)
     note: Mapped[str | None] = mapped_column(String(255))
     downloaded_at: Mapped[datetime | None] = mapped_column(DateTime)

@@ -39,6 +39,7 @@ class AppSettings:
     retention_hour: int = 4
     plex_sync_debounce: int = 30
     max_attempts: int = 3
+    retry_failed_after_hours: int = 24
     extra: dict = field(default_factory=dict)
 
     @property
