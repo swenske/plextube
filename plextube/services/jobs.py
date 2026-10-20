@@ -480,8 +480,12 @@ def plex_sync(ctx: JobContext, payload: dict) -> None:
             return
         servers = s.execute(select(PlexServer).where(PlexServer.enabled.is_(True))).scalars().all()
         server_ids = [srv.id for srv in servers]
+        has_media = any(v.status in (VideoStatus.DONE, VideoStatus.DELETED) for v in channel.videos)
     if not server_ids:
         ctx.log("no Plex server configured")
+        return
+    if not has_media:
+        ctx.log("nothing downloaded for this channel yet, nothing to sync")
         return
     ctx.logger.extra["channel"] = channel.name
     errors = 0
