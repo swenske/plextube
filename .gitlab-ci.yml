@@ -35,9 +35,6 @@ hadolint:
 pytest:
   extends: .python
   stage: test
-  before_script:
-    - apt-get update -qq && apt-get install -y -qq --no-install-recommends ffmpeg > /dev/null
-    - pip install --quiet ".[dev]"
   script:
     - pytest -q
 
