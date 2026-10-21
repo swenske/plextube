@@ -66,9 +66,11 @@ pip-audit:
   extends: .python
   stage: lint
   allow_failure: true
+  before_script:
+    - pip install --quiet -e ".[dev]" pip-audit
   script:
-    - pip install --quiet pip-audit
-    - pip-audit --strict --desc on
+    # the project itself is not on PyPI: audit its dependencies only
+    - pip-audit --strict --desc on --skip-editable
 
 bgutil-versions:
   image: python:3.13-slim
