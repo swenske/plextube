@@ -13,8 +13,8 @@
   <label>Codec
     <select name="prefer_h264">
       <option value="" {{ 'selected' if c is none or c.prefer_h264 is none }}>default ({{ 'H.264 preferred' if app.default_prefer_h264 else 'best' }})</option>
-      <option value="1" {{ 'selected' if c and c.prefer_h264 == true }}>prefer H.264 (direct play)</option>
-      <option value="0" {{ 'selected' if c and c.prefer_h264 == false }}>best available (VP9/AV1)</option>
+      <option value="1" {{ 'selected' if c and c.prefer_h264 == true }}>prefer H.264/AAC (direct play, 1080p max)</option>
+      <option value="0" {{ 'selected' if c and c.prefer_h264 == false }}>best available (VP9/AV1, needed above 1080p)</option>
     </select>
   </label>
   <label>SponsorBlock chapters

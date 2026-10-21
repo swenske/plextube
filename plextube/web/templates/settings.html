@@ -54,9 +54,14 @@
     <label>Default backfill (last N) <input type="number" name="default_backfill_n" min="0" value="{{ app.default_backfill_n }}"></label>
     <label>Default max quality
       <select name="default_max_height">{% for h in (2160, 1440, 1080, 720, 480) %}<option value="{{ h }}" {{ 'selected' if app.default_max_height == h }}>{{ h }}p</option>{% endfor %}</select></label>
+    <label>Default codec
+      <select name="default_prefer_h264">
+        <option value="1" {{ 'selected' if app.default_prefer_h264 }}>prefer H.264/AAC (direct play on TVs, 1080p max)</option>
+        <option value="0" {{ 'selected' if not app.default_prefer_h264 }}>best available (VP9/AV1, needed above 1080p)</option>
+      </select>
+      <small class="muted">Each channel can override quality and codec (Edit).</small></label>
   </fieldset>
   <fieldset class="cols">
-    <input type="hidden" name="_present_default_prefer_h264" value="1"><label><input type="checkbox" name="default_prefer_h264" {{ 'checked' if app.default_prefer_h264 }}> Prefer H.264/AAC (direct play on TVs)</label>
     <input type="hidden" name="_present_sponsorblock_enabled" value="1"><label><input type="checkbox" name="sponsorblock_enabled" {{ 'checked' if app.sponsorblock_enabled }}> SponsorBlock chapters</label>
     <input type="hidden" name="_present_auto_subs" value="1"><label><input type="checkbox" name="auto_subs" {{ 'checked' if app.auto_subs }}> Also download auto-generated subtitles</label>
   </fieldset>
