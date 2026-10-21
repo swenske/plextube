@@ -12,6 +12,7 @@ from sqlalchemy import select
 
 from .db.base import session_scope
 from .db.models import Channel
+from .runtime import rt
 from .services.jobs import enqueue_check, enqueue_retention
 from .services.update import run_update_check
 from .settings_store import AppSettings, load_settings
@@ -62,13 +63,14 @@ class Scheduler:
         self._sched.add_job(
             enqueue_retention_job, CronTrigger(hour=hour, minute=15), id="retention", replace_existing=True
         )
-        self._sched.add_job(
-            run_update_check,
-            IntervalTrigger(hours=6),
-            id="update_check",
-            replace_existing=True,
-            next_run_time=datetime.now() + timedelta(seconds=120),
-        )
+        if rt.settings.update_check:
+            self._sched.add_job(
+                run_update_check,
+                IntervalTrigger(hours=6),
+                id="update_check",
+                replace_existing=True,
+                next_run_time=datetime.now() + timedelta(seconds=120),
+            )
         log.info("checks every %d min, retention daily at %02d:15", minutes, hour)
 
     def next_check(self) -> datetime | None:

@@ -88,6 +88,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)):
         cookies=rt.cookies_path.exists(),
         build=rt.build,
         update=rt.update,
+        update_check=rt.settings.update_check,
         bgutil=rt.settings.bgutil_url,
     )
 

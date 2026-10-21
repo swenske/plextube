@@ -1,0 +1,48 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["local>ci-cd/renovate-config"],
+  "packageRules": [
+    {
+      "description": "Runtime dependencies make a patch release (semantic-release reads fix:)",
+      "matchManagers": ["pep621"],
+      "matchDepTypes": ["project.dependencies"],
+      "semanticCommitType": "fix"
+    },
+    {
+      "matchManagers": ["dockerfile", "docker-compose", "custom.regex"],
+      "semanticCommitType": "fix"
+    },
+    {
+      "matchManagers": ["pep621"],
+      "matchDepTypes": ["project.optional-dependencies", "build-system.requires"],
+      "semanticCommitType": "chore"
+    },
+    {
+      "matchManagers": ["gitlabci", "gitlabci-include"],
+      "semanticCommitType": "ci"
+    },
+    {
+      "description": "The pip plugin and the sidecar image must stay on the same version",
+      "groupName": "bgutil-ytdlp-pot-provider",
+      "matchDatasources": ["pypi", "docker"],
+      "matchPackageNames": ["bgutil-ytdlp-pot-provider", "brainicism/bgutil-ytdlp-pot-provider"],
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "yt-dlp stays unpinned on purpose: the weekly image rebuild refreshes it",
+      "matchPackageNames": ["yt-dlp"],
+      "enabled": false
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Deno runtime downloaded in the Dockerfile",
+      "managerFilePatterns": ["/(^|/)Dockerfile$/"],
+      "matchStrings": ["ARG DENO_VERSION=(?<currentValue>\\S+)"],
+      "depNameTemplate": "denoland/deno",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.*)$"
+    }
+  ]
+}

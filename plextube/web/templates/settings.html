@@ -30,8 +30,8 @@
     <summary>Add a server</summary>
     <form method="post" action="/settings/plex">
       <fieldset class="cols">
-        <label>Name <input name="name" placeholder="sebflix" required></label>
-        <label>URL <input name="url" placeholder="http://10.1.0.113:32400" required></label>
+        <label>Name <input name="name" placeholder="plex" required></label>
+        <label>URL <input name="url" placeholder="http://plex:32400" required></label>
         <label>Token <input type="password" name="token" required autocomplete="off"></label>
         <label>Library name <input name="section_title" value="YouTube"></label>
         <label>Path of the media folder on this server <input name="path_prefix" value="{{ default_prefix }}"></label>
@@ -86,7 +86,7 @@
 <article>
   <header><strong>Notifications (ntfy)</strong></header>
   <fieldset class="cols">
-    <label>Server URL <input name="ntfy_url" value="{{ app.ntfy_url }}" placeholder="https://ntfy.sw-servers.net"></label>
+    <label>Server URL <input name="ntfy_url" value="{{ app.ntfy_url }}" placeholder="https://ntfy.sh"></label>
     <label>Topic <input name="ntfy_topic" value="{{ app.ntfy_topic }}"></label>
     <label>Access token <input type="password" name="ntfy_token" value="{{ app.ntfy_token }}" autocomplete="off"></label>
   </fieldset>

@@ -41,8 +41,12 @@ def update_check(db: Session = Depends(get_db)):
     if u.error:
         return hx_redirect("/", f"Update check failed: {u.error}", "error")
     if u.available:
-        return hx_redirect("/", f"Build {u.latest} is available (running {u.current}).", "warning")
-    return hx_redirect("/", f"Up to date (build {u.current}).")
+        return hx_redirect("/", f"plextube {u.latest} is available (running {u.current}).", "warning")
+    if u.ytdlp_refreshed:
+        return hx_redirect(
+            "/", f"The image was rebuilt with yt-dlp {u.latest_ytdlp} (running {u.ytdlp}).", "warning"
+        )
+    return hx_redirect("/", f"Up to date ({u.current}, yt-dlp {u.ytdlp}).")
 
 
 @router.get("/metrics")

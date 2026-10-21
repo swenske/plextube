@@ -15,7 +15,7 @@ from .common import form_bool, redirect, render
 
 router = APIRouter(prefix="/settings")
 
-DEFAULT_PATH_PREFIX = "/mnt/lgsnas01/videos/YouTube"
+DEFAULT_PATH_PREFIX = "/media"
 
 
 def _page(request: Request, db: Session, **extra):

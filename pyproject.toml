@@ -4,7 +4,19 @@ version = "0.1.0"
 description = "Download YouTube channels and playlists into a Plex TV-show library, with a web UI"
 readme = "README.md"
 requires-python = ">=3.13"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Sébastien Wenske" }]
+keywords = ["youtube", "plex", "yt-dlp", "media-server"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Web Environment",
+  "Framework :: FastAPI",
+  "Intended Audience :: End Users/Desktop",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Multimedia :: Video",
+]
 dependencies = [
   "fastapi>=0.115",
   "uvicorn[standard]>=0.30",
@@ -26,11 +38,17 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8", "respx>=0.21", "ruff>=0.6"]
 
+[project.urls]
+Homepage = "https://gitlab.sw-servers.net/swenske/plextube"
+Source = "https://gitlab.sw-servers.net/swenske/plextube"
+Changelog = "https://gitlab.sw-servers.net/swenske/plextube/-/blob/main/CHANGELOG.md"
+Issues = "https://gitlab.sw-servers.net/swenske/plextube/-/issues"
+
 [project.scripts]
 plextube = "plextube.main:run"
 
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]

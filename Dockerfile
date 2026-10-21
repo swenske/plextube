@@ -1,10 +1,37 @@
-FROM python:3.13-slim
-
+# syntax=docker/dockerfile:1
+ARG PYTHON_IMAGE=python:3.13-slim
 ARG DENO_VERSION=2.9.7
+
+# Deno (JavaScript runtime required by yt-dlp for YouTube's player challenges): downloaded on the
+# build platform for the target architecture, so this stage is never emulated.
+# hadolint ignore=DL3006
+FROM --platform=$BUILDPLATFORM ${PYTHON_IMAGE} AS deno
+ARG DENO_VERSION
+ARG TARGETARCH
+# hadolint ignore=DL3008
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends curl unzip ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+RUN set -eux; \
+    case "$TARGETARCH" in amd64) target=x86_64-unknown-linux-gnu ;; arm64) target=aarch64-unknown-linux-gnu ;; *) echo "unsupported arch $TARGETARCH"; exit 1 ;; esac; \
+    curl -fsSL -o /tmp/deno.zip "https://github.com/denoland/deno/releases/download/v${DENO_VERSION}/deno-${target}.zip"; \
+    mkdir -p /out && unzip -q /tmp/deno.zip -d /out && chmod 0755 /out/deno
+
+# hadolint ignore=DL3006
+FROM ${PYTHON_IMAGE}
+
+# Release metadata (set by CI): the app compares these labels with the registry to detect updates.
+ARG VERSION=0.0.0
 ARG BUILD_RELEASE=dev
+ARG YTDLP_VERSION=
 LABEL org.opencontainers.image.title="plextube" \
+      org.opencontainers.image.description="YouTube channels and playlists into a Plex TV-show library" \
+      org.opencontainers.image.url="https://gitlab.sw-servers.net/swenske/plextube" \
       org.opencontainers.image.source="https://gitlab.sw-servers.net/swenske/plextube" \
-      org.opencontainers.image.version="${BUILD_RELEASE}"
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.version="${VERSION}" \
+      io.plextube.build="${BUILD_RELEASE}" \
+      io.plextube.ytdlp="${YTDLP_VERSION}"
 
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
@@ -18,24 +45,22 @@ ENV PYTHONUNBUFFERED=1 \
 
 # hadolint ignore=DL3008
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ffmpeg ca-certificates curl unzip tini \
+ && apt-get install -y --no-install-recommends ffmpeg ca-certificates curl tini \
  && rm -rf /var/lib/apt/lists/*
 
-# Deno: JavaScript runtime required by yt-dlp for YouTube's player challenges
-RUN set -eux; \
-    arch="$(dpkg --print-architecture)"; \
-    case "$arch" in amd64) target=x86_64-unknown-linux-gnu ;; arm64) target=aarch64-unknown-linux-gnu ;; *) echo "unsupported arch $arch"; exit 1 ;; esac; \
-    curl -fsSL -o /tmp/deno.zip "https://github.com/denoland/deno/releases/download/v${DENO_VERSION}/deno-${target}.zip"; \
-    unzip -q /tmp/deno.zip -d /usr/local/bin; rm /tmp/deno.zip; chmod 0755 /usr/local/bin/deno; \
-    deno --version
+COPY --from=deno /out/deno /usr/local/bin/deno
 
 WORKDIR /app
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md LICENSE ./
 COPY plextube ./plextube
-# BUILD_RELEASE changes every CI build so the (unpinned) yt-dlp is refreshed
-RUN echo "${BUILD_RELEASE}" > /app/BUILD_RELEASE && pip install . \
+# BUILD_RELEASE changes on every CI build, so the unpinned yt-dlp is refreshed; CI pins the version it
+# measured on PyPI (YTDLP_VERSION) so the label matches what is installed.
+RUN echo "${BUILD_RELEASE}" > /app/BUILD_RELEASE \
+ && pip install . \
+ && if [ -n "${YTDLP_VERSION}" ]; then pip install "yt-dlp[default]==${YTDLP_VERSION}"; fi \
  && mkdir -p /data /media && chown 1000:1000 /data /media \
- && python -c "import yt_dlp; print('yt-dlp', yt_dlp.version.__version__)"
+ && deno --version \
+ && python -c "import yt_dlp, plextube; print('plextube', plextube.__version__, 'yt-dlp', yt_dlp.version.__version__)"
 
 USER 1000:1000
 VOLUME ["/data", "/media"]

@@ -24,8 +24,10 @@ class Settings(BaseSettings):
     bgutil_url: str | None = None
     db_url: str | None = None
     base_url: str = ""  # public URL of plextube, used in notifications (optional)
-    # Image to watch for updates (registry v2 API); a read_registry deploy token is enough
-    image: str = "registry.sw-servers.net:8443/swenske/plextube:latest"
+    # Update detection: the image whose tag is watched through the registry v2 API (anonymous for a
+    # public project; credentials only for a private registry). PLEXTUBE_UPDATE_CHECK=0 disables it.
+    update_check: bool = True
+    image: str = "registry.sw-servers.net/swenske/plextube:latest"
     registry_user: str | None = None
     registry_password: str | None = None
 

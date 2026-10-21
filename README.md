@@ -1,88 +1,149 @@
 # plextube
 
-Downloads the new videos of a list of YouTube channels or playlists into a folder laid out as a Plex
-**TV Shows** library: one show per channel, `Season <year>`, episodes numbered in publication order.
-Plex gets a partial scan after each download and the real title, description, publication date and
-thumbnail are pushed through its API. A small web UI (login protected) manages channels and settings.
+Follow YouTube channels and playlists from Plex. plextube downloads the new videos of the channels you
+pick into a folder laid out as a Plex **TV Shows** library (one show per channel, `Season <year>`,
+episodes numbered in publication order), tells Plex to scan, and pushes the real title, description,
+publication date and thumbnail through the Plex API. A small login-protected web UI manages channels,
+quality, retention and notifications.
 
-```
-/media/
-  Techmoan/
-    poster.jpg                                       <- channel avatar (Plex Local Media Assets)
-    Season 2026/
-      Techmoan - S2026E012 - Some title [dQw4w9WgXcQ].mp4
-      Techmoan - S2026E012 - Some title [dQw4w9WgXcQ].jpg   <- episode thumbnail
-      Techmoan - S2026E012 - Some title [dQw4w9WgXcQ].fr.srt
-```
+[![pipeline](https://gitlab.sw-servers.net/swenske/plextube/badges/main/pipeline.svg)](https://gitlab.sw-servers.net/swenske/plextube/-/pipelines)
+[![release](https://gitlab.sw-servers.net/swenske/plextube/-/badges/release.svg)](https://gitlab.sw-servers.net/swenske/plextube/-/releases)
 
-Features: incremental checks (interval configurable), Shorts ignored (per channel opt-in), live replays
-optional, backfill of the last N videos / since a date / everything when a channel is added, H.264+AAC
-MP4 preferred for direct play (max quality per channel), SponsorBlock chapters, subtitles, retention
-(keep the last N episodes and/or delete N days after they were watched in Plex), ntfy notifications,
-Prometheus metrics, JSON logs, several Plex servers, bgutil PO-token provider sidecar, optional cookies.
+![Dashboard](docs/screenshots/dashboard.jpg)
 
-## Run
+**Features**: incremental checks, Shorts ignored (opt-in per channel), live replays optional, backfill
+of the last N videos / since a date / everything, H.264 + AAC MP4 preferred for direct play (or best
+VP9/AV1 up to 4K, per channel), SponsorBlock chapters, subtitles, retention (keep the last N episodes
+and/or delete N days after they were watched in Plex), ntfy notifications, Prometheus metrics, several
+Plex servers, bgutil PO-token provider sidecar, optional cookies, update detection, amd64 and arm64.
+
+## Quick start
+
+Requirements: Docker with Compose, a Plex Media Server that can read the media folder, and enough
+disk (a 1080p video is 100 MB to 1 GB).
 
 ```sh
-cp .env.example .env            # set PLEXTUBE_SECRET_KEY (openssl rand -hex 32) and PLEXTUBE_ADMIN_PASSWORD
+mkdir plextube && cd plextube
+curl -fsSLO https://gitlab.sw-servers.net/swenske/plextube/-/raw/main/docker-compose.yml
+curl -fsSL -o .env https://gitlab.sw-servers.net/swenske/plextube/-/raw/main/.env.example
+# edit .env: PLEXTUBE_SECRET_KEY (openssl rand -hex 32), PLEXTUBE_ADMIN_PASSWORD, TZ
 docker compose up -d
 ```
 
-Open the UI, go to **Settings**, add your Plex server(s) (URL + token, the library name and the path of
-the media folder *as the Plex server sees it*), then add channels or import a list of URLs.
+Open http://localhost:8080 and sign in as `admin` (if you left the password empty, it is printed once
+in `docker compose logs plextube`). Then:
 
-Plex side, once: create a library of type **TV Shows**, agent **Personal Media Shows**, pointing at the
-same folder. With this agent Plex names shows after the folders and reads the sidecar images; plextube
-then sets titles/descriptions/dates through the API and locks them.
+1. **Plex library**: in Plex, add a library of type *TV Shows*, agent *Personal Media Shows*, pointing
+   at the folder you mounted as `/media` (here `./media`, so Plex must see that path too). With this
+   agent Plex names shows after the folders and reads the sidecar images; plextube then sets titles,
+   descriptions and dates through the API and locks them.
+2. **Settings > Plex servers**: URL of your server (`http://plex:32400` or its LAN address), its
+   token ([finding your X-Plex-Token](https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/)),
+   the library name and the media path *as the Plex server sees it*. Test it.
+3. **Channels > Add**: paste a channel URL, `@handle` or playlist, choose the backfill (last 5
+   videos by default) and the quality, done. Or import a list of URLs.
 
-### Environment
+The first episodes appear in Plex a minute after each download.
+
+![Channels](docs/screenshots/channels.jpg)
+
+## Configuration
+
+Everything day-to-day (check interval, quality and codec, subtitles, SponsorBlock, retention, ntfy,
+Plex servers, cookies) lives in **Settings** and in each channel's **Edit** page. Environment variables
+only set what the container needs at start:
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `PLEXTUBE_SECRET_KEY` | generated in `/data/secret.key` | cookies signing + encryption of stored Plex tokens |
-| `PLEXTUBE_ADMIN_USER` / `PLEXTUBE_ADMIN_PASSWORD` | `admin` / generated (see logs) | first-start admin account |
-| `PLEXTUBE_DATA_DIR` | `/data` | SQLite database, cookies.txt, caches |
+| `PLEXTUBE_SECRET_KEY` | generated in `/data/secret.key` | signs the session cookies, encrypts the stored Plex tokens. Set it so it survives a volume reset. |
+| `PLEXTUBE_ADMIN_USER` / `PLEXTUBE_ADMIN_PASSWORD` | `admin` / generated (see logs) | first-start admin account; change the password in Settings afterwards |
+| `PLEXTUBE_DATA_DIR` | `/data` | SQLite database, secret, cookies.txt, caches |
 | `PLEXTUBE_MEDIA_DIR` | `/media` | library root |
-| `PLEXTUBE_BGUTIL_URL` | unset | `http://bgutil:4416` to use the PO token provider |
-| `PLEXTUBE_LOG_JSON` | `1` in the image | JSON logs (ECS-like) |
-| `PLEXTUBE_BASE_URL` | empty | public URL used in notifications |
-| `TZ` | | timezone of the scheduler |
+| `PLEXTUBE_BGUTIL_URL` | unset | `http://bgutil:4416` to use the PO token provider sidecar (recommended) |
+| `PLEXTUBE_BASE_URL` | empty | public URL of the UI, used as the link in notifications |
+| `PLEXTUBE_UPDATE_CHECK` | `1` | compare the running image with the registry every 6 h (see below); `0` disables |
+| `PLEXTUBE_IMAGE` | `registry.sw-servers.net/swenske/plextube:latest` | image and tag watched by the update check |
+| `PLEXTUBE_REGISTRY_USER` / `PLEXTUBE_REGISTRY_PASSWORD` | unset | only for a private registry |
+| `PLEXTUBE_HOST` / `PLEXTUBE_PORT` | `0.0.0.0` / `8080` | listen address |
+| `PLEXTUBE_LOG_JSON` / `PLEXTUBE_LOG_LEVEL` | `1` in the image / `INFO` | JSON (ECS-like) or plain logs |
+| `PLEXTUBE_DB_URL` | `sqlite:////data/plextube.db` | SQLAlchemy URL; SQLite is the tested one |
+| `TZ` | `UTC` | timezone of the scheduler and of the dates shown |
 
-Everything else (interval, quality, subtitles, SponsorBlock, retention, ntfy, Plex servers) is set in the
-UI and stored in the database. `/healthz` and `/metrics` are not authenticated; the rest is.
+`/healthz` and `/metrics` (Prometheus) are not authenticated; everything else requires a login.
 
 ### Volumes and permissions
 
 The container runs as uid 1000. `/media` must be writable by it; files are created with the mount's
-ownership (on a CIFS mount use `uid=1000,gid=1000`). Downloads land in `/media/.incoming/<id>/` and are
-renamed into place once complete, so Plex never scans partial files.
+ownership (on a CIFS/NFS mount of a NAS, mount with `uid=1000,gid=1000`). Downloads land in
+`/media/.incoming/<id>/` and are renamed into place once complete, so Plex never scans partial files.
 
-## Development
+### Quality
+
+Default: best H.264 video up to 1080p + AAC audio, remuxed to MP4, which every Plex client plays
+directly. YouTube has no H.264 above 1080p: for 1440p or 4K choose the *best available (VP9/AV1)*
+codec, globally or per channel, and check that your players handle it.
+
+### cookies.txt
+
+YouTube sometimes answers "Sign in to confirm you're not a bot". The bgutil sidecar (PO tokens) avoids
+most of it. If it is not enough, export a `cookies.txt` (Netscape format) from a browser logged into a
+**throwaway** YouTube account, in a private window you then close, and upload it in Settings. Never use
+your main account: YouTube can suspend accounts used for downloading. See yt-dlp's
+[wiki page on cookies](https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp).
+
+### Reverse proxy
+
+See [docs/reverse-proxy.md](docs/reverse-proxy.md) (Traefik, Caddy, nginx).
+
+## Updating
 
 ```sh
-python -m venv .venv && . .venv/bin/activate
-pip install -e ".[dev]"
-PLEXTUBE_DATA_DIR=./data PLEXTUBE_MEDIA_DIR=./media PLEXTUBE_ADMIN_PASSWORD=dev plextube
-ruff check . && pytest
+docker compose pull && docker compose up -d
 ```
 
-Schema changes: edit `plextube/db/models.py`, then
-`cd plextube/db && alembic -c alembic.ini revision --autogenerate -m "..."`; migrations run at start-up.
+Images: `registry.sw-servers.net/swenske/plextube` with tags `latest`, `X`, `X.Y` and `X.Y.Z`
+(amd64 and arm64). Every release gets a tag; every week the latest release is rebuilt with the current
+yt-dlp (YouTube changes often, old yt-dlp versions stop working), which refreshes `latest`, `X.Y` and
+`X` but never an `X.Y.Z` tag.
+
+The Dashboard shows the running version and yt-dlp, and the update check (every 6 h, or the *Check*
+button) tells you when a new release or a rebuilt image is available; ntfy can notify you. The check
+only reads two public URLs (`registry.sw-servers.net` and `gitlab.sw-servers.net`); set
+`PLEXTUBE_UPDATE_CHECK=0` to turn it off.
 
 ## How it works
 
-- **Check** (per channel, every N minutes and on demand): list the channel's `/videos` tab (never contains
-  Shorts), optionally `/streams` and `/shorts`; fetch metadata of unknown ids; videos older than the
-  backfill watermark are recorded as *skipped* (downloadable on request), Shorts as *ignored*; the rest
-  gets a season (upload year) and the next episode number, then a download job.
-- **Download**: yt-dlp with `bv*[vcodec^=avc1][height<=H]+ba[ext=m4a]` fallback chain, MP4 remux,
-  thumbnail converted to JPEG, SRT subtitles, SponsorBlock chapters embedded, then atomic move.
-- **Plex sync** (debounced per channel): refresh of the YouTube library on each server (a path-limited
-  refresh is ignored by Plex unless automatic scanning is on), wait for the scan, match episodes by file path, `PUT` title/summary/originallyAvailableAt (locked), upload poster
-  or thumbnail when Plex has none, remember rating keys and view state.
-- **Retention** (daily): keep last N and/or delete N days after last view; deletion triggers a sync with
-  `emptyTrash` on the library.
+- **Check** (per channel, every N minutes and on demand): list the channel's `/videos` tab (never
+  contains Shorts), optionally `/streams` and `/shorts`; fetch metadata of unknown ids; videos older
+  than the backfill watermark are recorded as *skipped* (downloadable on request), Shorts as
+  *ignored*; the rest gets a season (upload year) and the next episode number, then a download job.
+- **Download**: yt-dlp with the H.264 + AAC format chain (or best), MP4 remux, thumbnail converted to
+  JPEG, SRT subtitles, SponsorBlock chapters embedded, sidecar files moved first, then the video.
+- **Plex sync** (debounced per channel): refresh of the library on each server, wait for the scan,
+  match episodes by file path, set title / summary / date (locked), make Plex read the thumbnail,
+  remember rating keys and view state.
+- **Retention** (daily): keep the last N and/or delete N days after the last view; deleted episodes are
+  remembered and never downloaded again unless asked.
+
+Layout on disk:
+
+```
+/media/
+  Techmoan/
+    poster.jpg                                           <- channel avatar
+    Season 2026/
+      Techmoan - S2026E012 - Some title [dQw4w9WgXcQ].mp4
+      Techmoan - S2026E012 - Some title [dQw4w9WgXcQ].jpg <- episode thumbnail
+      Techmoan - S2026E012 - Some title [dQw4w9WgXcQ].fr.srt
+```
+
+## Contributing
+
+Bug reports and merge requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) (conventional
+commits, local development) and [SECURITY.md](SECURITY.md).
 
 ## License
 
-MIT
+plextube is released under the [MIT license](LICENSE). The image also ships
+[ffmpeg](https://ffmpeg.org/legal.html) (LGPL/GPL), [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense)
+and [Deno](https://github.com/denoland/deno) (MIT).

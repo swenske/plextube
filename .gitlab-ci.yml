@@ -1,12 +1,32 @@
 ---
+# Pipelines
+# - merge requests and branches: lint, tests, image build without push
+# - push on main: same + semantic-release (tag vX.Y.Z, GitLab release, CHANGELOG, version bump)
+# - tag vX.Y.Z: build and push the image X.Y.Z / X.Y / X / latest (amd64 + arm64 on the buildx runner)
+# - schedule ("Weekly rebuild"): rebuild the last release with a fresh yt-dlp, push latest / X.Y / X
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never                      # no duplicate branch + MR pipelines
+    - if: $CI_COMMIT_BRANCH && $CI_COMMIT_TITLE =~ /^chore\(release\): /
+      when: never                      # the release commit itself; the tag runs the build
+    - if: $CI_COMMIT_BRANCH || $CI_COMMIT_TAG || $CI_PIPELINE_SOURCE == "schedule"
+
 stages:
   - lint
   - test
+  - release
   - build
 
 variables:
-  DOCKER_DRIVER: overlay2
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  # The name friends pull (the internal $CI_REGISTRY_IMAGE carries a port); same repository.
+  PUBLIC_IMAGE: registry.sw-servers.net/swenske/plextube
+  # Set both to "linux/amd64,linux/arm64" / "buildx" once the multi-arch runner is registered.
+  BUILD_PLATFORMS: linux/amd64
+  BUILD_RUNNER_TAG: build
 
 .python:
   image: python:3.13-slim
@@ -25,12 +45,40 @@ ruff:
     - ruff format --check .
 
 hadolint:
-  image: hadolint/hadolint:latest-debian
+  image: hadolint/hadolint:v2.12.0-debian
+  stage: lint
+  script:
+    - hadolint Dockerfile
+
+commitlint:
+  image: node:24-alpine
+  stage: lint
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables:
+    GIT_DEPTH: 0
+  script:
+    - npm install --silent --no-save @commitlint/cli@19 @commitlint/config-conventional@19
+    - npx commitlint --from "$CI_MERGE_REQUEST_DIFF_BASE_SHA" --to HEAD --verbose
+    - echo "$CI_MERGE_REQUEST_TITLE" | npx commitlint --verbose
+
+pip-audit:
+  extends: .python
   stage: lint
   allow_failure: true
   script:
-    - hadolint --version
-    - hadolint Dockerfile
+    - pip install --quiet pip-audit
+    - pip-audit --strict --desc on
+
+bgutil-versions:
+  image: python:3.13-slim
+  stage: lint
+  script:
+    # the pip plugin and the sidecar image are released in lockstep and must be on the same version
+    - pin=$(grep -oE 'bgutil-ytdlp-pot-provider==[0-9.]+' pyproject.toml | cut -d= -f3)
+    - img=$(grep -oE 'bgutil-ytdlp-pot-provider:[0-9.]+' docker-compose.yml | cut -d: -f2)
+    - echo "pyproject $pin / compose $img"
+    - test -n "$pin" && test "$pin" = "$img"
 
 pytest:
   extends: .python
@@ -38,28 +86,91 @@ pytest:
   script:
     - pytest -q
 
-build and push image:
-  image: docker:latest
-  stage: build
-  tags:
-    - build
-  services:
-    - name: docker:dind
-  before_script:
-    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" $CI_REGISTRY
-  script:
-    - docker version
-    - docker build --pull --build-arg BUILD_RELEASE=$CI_PIPELINE_ID -t $CI_REGISTRY_IMAGE:latest -t $CI_REGISTRY_IMAGE:$CI_PIPELINE_ID .
-    - docker push $CI_REGISTRY_IMAGE:latest
-    - docker push $CI_REGISTRY_IMAGE:$CI_PIPELINE_ID
-    - if [ -n "$CI_COMMIT_TAG" ]; then docker tag $CI_REGISTRY_IMAGE:latest $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG && docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG; fi
-  after_script:
-    # The runner builds with the host's Docker (16 GB disk): drop the previous plextube images and
-    # most of the build cache, otherwise a few pipelines fill the disk and the build job fails.
-    - docker images --format '{{.Repository}}:{{.Tag}}' "$CI_REGISTRY_IMAGE" | grep -v -E ":(latest|$CI_PIPELINE_ID)$" | xargs -r docker rmi -f >/dev/null 2>&1 || true
-    - docker image prune -f >/dev/null 2>&1 || true
-    - docker builder prune -f --keep-storage 1GB >/dev/null 2>&1 || true
+# Version of yt-dlp installed in the image, read once so the image label matches the package
+ytdlp-version:
+  image: python:3.13-slim
+  stage: test
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
     - if: $CI_PIPELINE_SOURCE == "schedule"
+  script:
+    - python -c "import json,urllib.request; v=json.load(urllib.request.urlopen('https://pypi.org/pypi/yt-dlp/json'))['info']['version']; open('build.env','w').write(f'YTDLP_VERSION={v}\n'); print(v)"
+  artifacts:
+    reports:
+      dotenv: build.env
+
+.docker:
+  image: docker:29.9.1-cli
+  tags:
+    - $BUILD_RUNNER_TAG
+  before_script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+  after_script:
+    # The runner builds with the host's Docker: keep its disk small
+    - docker image prune -f >/dev/null 2>&1 || true
+    - docker builder prune -f --keep-storage 2GB >/dev/null 2>&1 || true
+
+build-check:
+  extends: .docker
+  stage: build
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+  script:
+    - docker build --pull --build-arg BUILD_RELEASE=$CI_PIPELINE_ID -t plextube:ci-$CI_PIPELINE_ID .
+    - docker run --rm plextube:ci-$CI_PIPELINE_ID python -c "import plextube; print(plextube.__version__)"
+    - docker rmi plextube:ci-$CI_PIPELINE_ID >/dev/null 2>&1 || true
+
+build:
+  extends: .docker
+  stage: build
+  needs:
+    - ytdlp-version
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  variables:
+    GIT_DEPTH: 0
+  script:
+    - apk add --no-cache git >/dev/null
+    - |
+      if [ -n "$CI_COMMIT_TAG" ]; then
+        TAG="$CI_COMMIT_TAG"; EXTRA="-t $CI_REGISTRY_IMAGE:${TAG#v}"
+      else
+        git fetch --tags --quiet
+        TAG=$(git tag -l 'v*' --sort=-v:refname | head -1)
+        if [ -z "$TAG" ]; then echo "no release yet, nothing to rebuild"; exit 0; fi
+        git checkout --quiet "$TAG"; EXTRA=""
+      fi
+      VERSION=${TAG#v}; MAJOR=${VERSION%%.*}; MINOR=${VERSION#*.}; MINOR=${MINOR%%.*}
+      CREATED=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+      echo "building $VERSION (build $CI_PIPELINE_ID, yt-dlp $YTDLP_VERSION) for $BUILD_PLATFORMS"
+      ANNOT=""
+      case "$BUILD_PLATFORMS" in *,*) ANNOT="--annotation index:org.opencontainers.image.version=$VERSION --annotation index:io.plextube.build=$CI_PIPELINE_ID --annotation index:io.plextube.ytdlp=$YTDLP_VERSION --annotation index:org.opencontainers.image.created=$CREATED" ;; esac
+      docker buildx create --name ci --driver docker-container --bootstrap --use >/dev/null 2>&1 || docker buildx use ci
+      docker buildx build --pull --platform "$BUILD_PLATFORMS" --push \
+        --provenance=false --sbom=false \
+        --build-arg VERSION=$VERSION --build-arg BUILD_RELEASE=$CI_PIPELINE_ID --build-arg YTDLP_VERSION=$YTDLP_VERSION \
+        --label org.opencontainers.image.created=$CREATED --label org.opencontainers.image.revision=$CI_COMMIT_SHA \
+        $ANNOT \
+        --cache-from type=registry,ref=$CI_REGISTRY_IMAGE:buildcache \
+        --cache-to type=registry,ref=$CI_REGISTRY_IMAGE:buildcache,mode=max \
+        -t $CI_REGISTRY_IMAGE:latest -t $CI_REGISTRY_IMAGE:$MAJOR.$MINOR -t $CI_REGISTRY_IMAGE:$MAJOR $EXTRA .
+      echo "pushed $PUBLIC_IMAGE:$VERSION / :$MAJOR.$MINOR / :$MAJOR / :latest"
+
+trivy:
+  image:
+    name: aquasec/trivy:0.76.0
+    entrypoint: [""]
+  stage: build
+  needs:
+    - build
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  allow_failure: true
+  variables:
+    TRIVY_USERNAME: $CI_REGISTRY_USER
+    TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
+  script:
+    - trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$CI_REGISTRY_IMAGE:latest"

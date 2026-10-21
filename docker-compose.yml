@@ -1,54 +1,38 @@
-# Production layout used on lgstraefik01 (/opt/docker/plextube). Adapt the volumes and labels.
+# Minimal deployment: the UI on http://<host>:8080, data in ./data, videos in ./media.
+# Point a Plex "TV Shows" library (agent "Personal Media Shows") at the same media folder.
 services:
   plextube:
-    image: registry.sw-servers.net:8443/swenske/plextube:latest
+    image: registry.sw-servers.net/swenske/plextube:latest
     container_name: plextube
     restart: unless-stopped
     user: "1000:1000"
+    ports:
+      - "8080:8080"
     environment:
-      TZ: ${TZ:-Europe/Paris}
-      PLEXTUBE_SECRET_KEY: ${PLEXTUBE_SECRET_KEY:?set it in .env}
+      TZ: ${TZ:-UTC}
+      PLEXTUBE_SECRET_KEY: ${PLEXTUBE_SECRET_KEY:?set it in .env (openssl rand -hex 32)}
       PLEXTUBE_ADMIN_PASSWORD: ${PLEXTUBE_ADMIN_PASSWORD:-}
+      PLEXTUBE_BASE_URL: ${PLEXTUBE_BASE_URL:-}
       PLEXTUBE_BGUTIL_URL: http://bgutil:4416
-      PLEXTUBE_BASE_URL: https://plextube.int.sw-servers.net
-      # update detection: a GitLab deploy token with read_registry (set in .env)
-      PLEXTUBE_REGISTRY_USER: ${PLEXTUBE_REGISTRY_USER:-}
-      PLEXTUBE_REGISTRY_PASSWORD: ${PLEXTUBE_REGISTRY_PASSWORD:-}
     volumes:
       - ./data:/data
-      - /mnt/lgsnas01/videos/YouTube:/media
-    networks:
-      - plextube-internal
-      - traefik.int
+      - ./media:/media
     depends_on:
       - bgutil
-    labels:
-      - "traefik.enable=true"
-      - "traefik.docker.network=traefik.int"
-      - "traefik.http.routers.plextube.entrypoints=websecure"
-      - "traefik.http.routers.plextube.tls=true"
-      - "traefik.http.routers.plextube.rule=Host(`plextube.int.sw-servers.net`)"
-      - "traefik.http.services.plextube-service.loadbalancer.server.port=8080"
-      - "traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https"
 
-  # PO token provider for yt-dlp (unauthenticated: internal network only, never publish the port)
+  # PO token provider for yt-dlp (unauthenticated: keep it on the internal network, never publish it).
+  # Keep its version equal to the bgutil-ytdlp-pot-provider pin in pyproject.toml.
   bgutil:
     image: brainicism/bgutil-ytdlp-pot-provider:2.0.2-deno
     container_name: plextube-bgutil
     restart: unless-stopped
     init: true
-    networks:
-      - plextube-internal
-    labels:
-      - "traefik.enable=false"
 
-networks:
-  # IPv6 (ULA, NAT66 by Docker to the host's address): YouTube over IPv6 is much faster from
-  # this network than the IPv4 path (Free -> Google).
-  plextube-internal:
-    enable_ipv6: true
-    ipam:
-      config:
-        - subnet: fd42:7b53:10::/64
-  traefik.int:
-    external: true
+# YouTube is often much faster over IPv6. If your host has IPv6, give the containers a ULA network
+# (Docker masquerades it) by replacing the default network:
+# networks:
+#   default:
+#     enable_ipv6: true
+#     ipam:
+#       config:
+#         - subnet: fd42:7e1e:7ube::/64

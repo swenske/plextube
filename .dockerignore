@@ -10,3 +10,11 @@ tests
 .ruff_cache
 .env
 docker-compose.yml
+docs
+.gitlab
+CONTRIBUTING.md
+SECURITY.md
+CHANGELOG.md
+renovate.json
+.commitlintrc.json
+.gitlab-ci.yml
