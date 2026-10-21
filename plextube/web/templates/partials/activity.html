@@ -1,28 +1,26 @@
 <article>
-  <header><strong>Now</strong> <small class="muted">{{ running | length }} running, {{ queued }} queued</small></header>
+  <header>{% if running %}<span class="live"></span>{% endif %}Now <span style="text-transform:none;letter-spacing:0;font-weight:500">· {{ running | length }} running, {{ queued }} queued</span></header>
   {% if running %}
   <table class="compact">
     {% for j in running %}
     <tr>
       <td><span class="badge running">{{ j.type }}</span></td>
-      <td>
-        {{ j.label }}
-      </td>
+      <td>{{ j.label }}</td>
       <td><small class="muted">{{ j.started_at | ago }}</small></td>
     </tr>
     {% endfor %}
   </table>
   {% for vid, p in progress.items() %}
-    <div>
-      <small>{{ p.channel }} · {{ p.title }} — {{ p.status }}{% if p.speed %} · {{ (p.speed / 1e6) | round(1) }} MB/s{% endif %}{% if p.eta %} · eta {{ p.eta }}s{% endif %}</small>
+    <div style="margin-top:.6rem">
+      <small><strong>{{ p.channel }}</strong> · {{ p.title }} <span class="muted">— {{ p.status }}{% if p.speed %} · {{ (p.speed / 1e6) | round(1) }} MB/s{% endif %}{% if p.eta %} · eta {{ p.eta }}s{% endif %}</span></small>
       <progress value="{{ (p.ratio * 100) | round }}" max="100"></progress>
     </div>
   {% endfor %}
   {% else %}
-  <p class="muted">Idle.</p>
+  <p class="muted" style="margin:0">Idle.</p>
   {% endif %}
   {% if failed_jobs %}
-  <details>
+  <details style="margin-top:.75rem">
     <summary><small>{{ failed_jobs | length }} failed job(s) in the last 24 h</small></summary>
     <table class="compact">
       {% for j in failed_jobs %}

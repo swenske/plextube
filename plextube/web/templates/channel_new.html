@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Add channel{% endblock %}
 {% block content %}
-<h2>Add a channel or playlist</h2>
+<div class="page-head"><h2>Add a channel or playlist</h2></div>
 <form hx-post="/channels/resolve" hx-target="#resolved" hx-indicator="#spinner">
   <fieldset role="group">
     <input name="url" placeholder="https://www.youtube.com/@handle, /channel/UC..., or a playlist URL" value="{{ url }}" required>

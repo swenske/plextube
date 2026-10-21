@@ -3,7 +3,7 @@
 {% block content %}
 <p><a href="/channels/{{ v.channel_id }}">← {{ v.channel.name }}</a></p>
 <article>
-  <header style="display:flex; gap:1rem;">
+  <header style="display:flex; gap:1rem; text-transform:none; letter-spacing:0; font-size:inherit; color:inherit; font-weight:inherit;">
     {% if v.thumbnail_url %}<img class="thumb" src="{{ v.thumbnail_url }}" alt="">{% endif %}
     <div>
       <h3 style="margin:0">{{ v.code }} {{ v.title }}</h3>

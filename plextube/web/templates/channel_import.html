@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Import channels{% endblock %}
 {% block content %}
-<h2>Import a list of channels</h2>
+<div class="page-head"><h2>Import a list of channels</h2></div>
 <form method="post" action="/channels/import">
   <label>One URL per line (channel, @handle or playlist)
     <textarea name="urls" rows="12" placeholder="https://www.youtube.com/@Techmoan&#10;https://www.youtube.com/@Vilebrequin"></textarea></label>

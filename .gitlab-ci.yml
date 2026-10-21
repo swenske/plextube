@@ -53,6 +53,12 @@ build and push image:
     - docker push $CI_REGISTRY_IMAGE:latest
     - docker push $CI_REGISTRY_IMAGE:$CI_PIPELINE_ID
     - if [ -n "$CI_COMMIT_TAG" ]; then docker tag $CI_REGISTRY_IMAGE:latest $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG && docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG; fi
+  after_script:
+    # The runner builds with the host's Docker (16 GB disk): drop the previous plextube images and
+    # most of the build cache, otherwise a few pipelines fill the disk and the build job fails.
+    - docker images --format '{{.Repository}}:{{.Tag}}' "$CI_REGISTRY_IMAGE" | grep -v -E ":(latest|$CI_PIPELINE_ID)$" | xargs -r docker rmi -f >/dev/null 2>&1 || true
+    - docker image prune -f >/dev/null 2>&1 || true
+    - docker builder prune -f --keep-storage 1GB >/dev/null 2>&1 || true
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_COMMIT_TAG

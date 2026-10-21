@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{{ c.name }}{% endblock %}
 {% block content %}
-<header style="display:flex; gap:1rem; align-items:center; margin-bottom:1rem;">
-  {% if c.avatar_url %}<img class="avatar" src="{{ c.avatar_url }}" alt="">{% endif %}
-  <div style="flex:1">
-    <h2 style="margin:0">{{ c.name }} {% if not c.enabled %}<span class="badge">paused</span>{% endif %}</h2>
+<div class="ch-head">
+  {% if c.avatar_url %}<img class="avatar" src="{{ c.avatar_url }}" alt="">{% else %}<div class="avatar placeholder" style="width:72px;height:72px;font-size:1.6rem">{{ c.name[:1] | upper }}</div>{% endif %}
+  <div>
+    <h2>{{ c.name }} {% if not c.enabled %}<span class="badge">paused</span>{% endif %}{% if c.kind == 'playlist' %} <span class="badge">playlist</span>{% endif %}</h2>
     <small class="muted"><a href="{{ c.youtube_url }}" target="_blank" rel="noopener">{{ c.handle or c.youtube_id }}</a> · {{ folder }} · {{ size | size }} · checked {{ c.last_checked | ago }}</small>
     {% if c.last_error %}<br><small class="badge error">{{ c.last_error[:300] }}</small>{% endif %}
   </div>
@@ -13,23 +13,25 @@
     <form class="inline-form" hx-post="/channels/{{ c.id }}/sync"><button class="small secondary">Sync Plex</button></form>
     <a href="/channels/{{ c.id }}/edit" role="button" class="small secondary outline">Edit</a>
   </div>
-</header>
-<p>
-  <a href="/channels/{{ c.id }}" class="{{ 'badge' if not status else '' }}">all</a>
-  {% for st, n in counts.items() | sort %} · <a href="/channels/{{ c.id }}?status={{ st }}"><span class="badge {{ st }}">{{ st }} {{ n }}</span></a>{% endfor %}
-</p>
+</div>
+<div class="chips">
+  <a href="/channels/{{ c.id }}" class="{{ 'current' if not status }}"><span class="badge">all</span></a>
+  {% for st, n in counts.items() | sort %}<a href="/channels/{{ c.id }}?status={{ st }}" class="{{ 'current' if status == st }}"><span class="badge {{ st }}">{{ st }} {{ n }}</span></a>{% endfor %}
+</div>
 {% if videos %}
+<article style="padding:0 .25rem">
 <table class="compact">
-  <thead><tr><th>Code</th><th>Title</th><th>Published</th><th>Length</th><th>Status</th><th>Size</th><th></th></tr></thead>
+  <thead><tr><th></th><th>Episode</th><th>Status</th><th></th></tr></thead>
   <tbody>
   {% for v in videos %}
   <tr>
-    <td>{{ v.code }}</td>
-    <td><a href="/videos/{{ v.id }}" class="ellipsis" title="{{ v.title }}">{{ v.title }}</a>{% if v.note %}<br><small class="muted">{{ v.note[:100] }}</small>{% endif %}{% if v.error and v.status == 'failed' %}<br><small class="muted">{{ v.error[:120] }}</small>{% endif %}</td>
-    <td><small>{{ v.upload_date or '' }}</small></td>
-    <td><small>{{ v.duration | duration }}</small></td>
+    <td class="tcell"><a href="/videos/{{ v.id }}">{% if v.thumbnail_url %}<img class="vthumb" src="{{ v.thumbnail_url }}" alt="" loading="lazy">{% else %}<div class="vthumb"></div>{% endif %}</a></td>
+    <td>
+      <a href="/videos/{{ v.id }}" class="vtitle" title="{{ v.title }}">{{ v.title }}</a>
+      <div class="vmeta">{% if v.code %}{{ v.code }} · {% endif %}{{ v.upload_date or '' }} · {{ v.duration | duration }}{% if v.size %} · {{ v.size | size }}{% endif %}{% if v.note %} · {{ v.note[:100] }}{% endif %}</div>
+      {% if v.error and v.status == 'failed' %}<div class="vmeta danger">{{ v.error[:140] }}</div>{% endif %}
+    </td>
     <td><span class="badge {{ v.status }}">{{ v.status }}</span>{% if v.is_short %} <span class="badge">short</span>{% endif %}{% if v.is_live %} <span class="badge">live</span>{% endif %}</td>
-    <td><small>{{ v.size | size if v.size else '' }}</small></td>
     <td class="actions">
       {% if v.status in ('failed', 'skipped', 'ignored', 'deleted', 'new') %}<form class="inline-form" hx-post="/videos/{{ v.id }}/download"><button class="small">Download</button></form>{% endif %}
       {% if v.status in ('new', 'queued', 'failed', 'skipped') %}<form class="inline-form" hx-post="/videos/{{ v.id }}/ignore"><button class="small secondary">Ignore</button></form>{% endif %}
@@ -39,5 +41,6 @@
   {% endfor %}
   </tbody>
 </table>
+</article>
 {% else %}<p class="muted">No video{{ ' with status ' + status if status }}.</p>{% endif %}
 {% endblock %}

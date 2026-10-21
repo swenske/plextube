@@ -2,7 +2,7 @@
 {% block title %}Job {{ job.id }}{% endblock %}
 {% block content %}
 <p><a href="/activity">← Activity</a></p>
-<h3>Job #{{ job.id }} · {{ job.type }} <span class="badge {{ job.status }}">{{ job.status }}</span></h3>
+<h3 style="margin-top:.5rem">Job #{{ job.id }} · {{ job.type }} <span class="badge {{ job.status }}">{{ job.status }}</span></h3>
 <p><small class="muted">{{ job.label }} · created {{ job.created_at }} · started {{ job.started_at or '-' }} · finished {{ job.finished_at or '-' }}{% if job.duration %} · {{ '%.1f' % job.duration }} s{% endif %}</small></p>
 <p><code>{{ job.payload }}</code></p>
 {% if job.error %}<div class="flash error">{{ job.error }}</div>{% endif %}

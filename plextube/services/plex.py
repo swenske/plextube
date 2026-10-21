@@ -200,6 +200,16 @@ class PlexClient:
                 params[f"{k}.locked"] = 1
         self._request("PUT", f"/library/sections/{section_key}/all", params=params)
 
+    def refresh_item(self, rating_key: str) -> None:
+        """Re-read the item's metadata and local assets (the sidecar .jpg) from disk."""
+        self._request("PUT", f"/library/metadata/{rating_key}/refresh")
+
+    def posters(self, rating_key: str) -> list[dict]:
+        return self._container(f"/library/metadata/{rating_key}/posters").get("Metadata") or []
+
+    def select_poster(self, rating_key: str, poster_key: str) -> None:
+        self._request("PUT", f"/library/metadata/{rating_key}/poster", params={"url": poster_key})
+
     def upload_poster(self, rating_key: str, data: bytes, content_type: str = "image/jpeg") -> None:
         self._request(
             "POST",

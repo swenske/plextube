@@ -408,12 +408,14 @@ def download(ctx: JobContext, payload: dict) -> None:
         ext = result.video_path.suffix.lstrip(".") or "mp4"
         rel = naming.episode_relpath(channel_name, season, basename, ext)
         final = rt.media_dir / rel
-        library.move_into_library(result.video_path, final)
+        # Sidecars first: a Plex scan that catches the video alone indexes the episode without its
+        # thumbnail and does not look for it again.
         if result.thumbnail_path:
             library.move_into_library(result.thumbnail_path, final.with_name(f"{basename}.jpg"))
         for sub in result.subtitle_paths:
             lang = sub.name[len(video_id) + 1 : -4]  # <id>.<lang>.srt
             library.move_into_library(sub, final.with_name(f"{basename}.{lang}.srt"))
+        library.move_into_library(result.video_path, final)
         size = final.stat().st_size
         with session_scope() as s:
             video = s.get(Video, vid)
@@ -582,14 +584,10 @@ def sync_server(ctx: JobContext, server_id: int, channel_id: int, empty_trash: b
                     if upload_date:
                         fields["originallyAvailableAt"] = upload_date.isoformat()
                     client.update(section.key, ep.rating_key, EPISODE, fields)
-                    if not ep.thumb and file_path:
-                        thumb = (rt.media_dir / file_path).with_suffix(".jpg")
-                        if thumb.exists():
-                            try:
-                                client.upload_poster(ep.rating_key, thumb.read_bytes())
-                            except PlexError as exc:
-                                ctx.log(f"[{name}] thumb upload failed for {title}: {exc}")
                     synced += 1
+                if not ep.thumb and file_path:
+                    thumb = (rt.media_dir / file_path).with_suffix(".jpg")
+                    _ensure_thumb(client, ctx, name, ep.rating_key, thumb, title)
                 if item is None:
                     item = PlexItem(video_id=vid, server_id=server_id, rating_key=ep.rating_key)
                     s.add(item)
@@ -612,6 +610,32 @@ def sync_server(ctx: JobContext, server_id: int, channel_id: int, empty_trash: b
 SHOW_WAIT = 90
 EPISODES_WAIT = 60
 _retry_later = "retry"
+
+
+def _ensure_thumb(client: PlexClient, ctx: JobContext, name: str, rating_key: str, thumb, title: str):
+    """Plex indexed the episode without its sidecar .jpg: make it re-read the file, else upload it.
+
+    An uploaded poster is not selected automatically on an item managed by the Personal Media agent,
+    hence the explicit selection.
+    """
+    if not thumb.exists():
+        return
+    try:
+        client.refresh_item(rating_key)
+        time.sleep(3)
+        item = client.item(rating_key)
+        if item is not None and item.thumb:
+            ctx.log(f"[{name}] thumbnail picked up for {title}")
+            return
+        client.upload_poster(rating_key, thumb.read_bytes())
+        uploaded = [
+            p for p in client.posters(rating_key) if str(p.get("ratingKey", "")).startswith("media://")
+        ]
+        if uploaded:
+            client.select_poster(rating_key, uploaded[-1]["ratingKey"])
+        ctx.log(f"[{name}] thumbnail uploaded for {title}")
+    except PlexError as exc:
+        ctx.log(f"[{name}] thumbnail failed for {title}: {exc}")
 
 
 def _wait_for_show(client: PlexClient, section_key: int, folder: str, path: str, timeout: int = SHOW_WAIT):

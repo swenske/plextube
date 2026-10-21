@@ -3,31 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
   <title>{% block title %}plextube{% endblock %} · plextube</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/pico.min.css">
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/htmx.min.js" defer></script>
 </head>
 <body>
-<main class="container">
-  {% if user %}
-  <nav class="topnav">
-    <ul>
-      <li><strong><a href="/">plextube</a></strong></li>
-    </ul>
-    <ul>
-      {% set path = request.url.path %}
+{% if user %}
+<header class="topbar">
+  <div class="container inner">
+    <a class="brand" href="/">{% include "partials/mark.html" %}<span class="word">plex<em>tube</em></span></a>
+    {% set path = request.url.path %}
+    <ul class="navlinks">
       <li><a href="/" class="{{ 'active' if path == '/' }}">Dashboard</a></li>
-      <li><a href="/channels" class="{{ 'active' if path.startswith('/channels') }}">Channels</a></li>
+      <li><a href="/channels" class="{{ 'active' if path.startswith('/channels') or path.startswith('/videos') }}">Channels</a></li>
       <li><a href="/activity" class="{{ 'active' if path.startswith('/activity') or path.startswith('/jobs') }}">Activity</a></li>
       <li><a href="/settings" class="{{ 'active' if path.startswith('/settings') }}">Settings</a></li>
-      <li><form class="inline-form" method="post" action="/logout"><button class="small secondary outline">Logout</button></form></li>
+      <li><form class="inline-form" method="post" action="/logout"><button class="small secondary outline">Log out</button></form></li>
     </ul>
-  </nav>
-  {% endif %}
+  </div>
+</header>
+{% endif %}
+<main class="container">
   {% if flash %}<div class="flash {{ flash.level }}">{{ flash.message }}</div>{% endif %}
   {% block content %}{% endblock %}
-  <footer><small class="muted">plextube {{ version }}</small></footer>
 </main>
+<footer class="site-footer container">plextube {{ version }}</footer>
 </body>
 </html>
