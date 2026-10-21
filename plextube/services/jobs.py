@@ -548,7 +548,7 @@ def sync_server(ctx: JobContext, server_id: int, channel_id: int, empty_trash: b
         if not client.wait_refresh(section.key):
             ctx.log(f"[{name}] scan still running after timeout, continuing")
         # Partial scans do not raise the section's "refreshing" flag: poll for the show instead.
-        show = _wait_for_show(client, section.key, folder)
+        show = _wait_for_show(client, section.key, folder, _plex_path(prefix, folder))
         if show is None:
             ctx.log(
                 f"[{name}] show '{folder}' not found in library after {SHOW_WAIT}s (nothing scanned yet?)"
@@ -614,10 +614,10 @@ EPISODES_WAIT = 60
 _retry_later = "retry"
 
 
-def _wait_for_show(client: PlexClient, section_key: int, folder: str, timeout: int = SHOW_WAIT):
+def _wait_for_show(client: PlexClient, section_key: int, folder: str, path: str, timeout: int = SHOW_WAIT):
     deadline = time.monotonic() + timeout
     while True:
-        show = client.find_show(section_key, folder)
+        show = client.find_show(section_key, folder, path)
         if show is not None or time.monotonic() >= deadline:
             return show
         time.sleep(5)

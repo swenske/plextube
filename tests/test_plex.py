@@ -94,3 +94,37 @@ def test_errors():
     respx.get(f"{BASE}/identity").mock(return_value=httpx.Response(401))
     with PlexClient(BASE, "bad") as c, pytest.raises(PlexError, match="unauthorized"):
         c.identity()
+
+
+@respx.mock
+def test_find_show_rewritten_title():
+    # Plex's TV scanner turns the folder "La chaîne de P.A.U.L" into "La Chaîne De P a U L"
+    respx.get(f"{BASE}/library/sections/7/all").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "MediaContainer": {
+                    "Metadata": [
+                        {"ratingKey": "1", "title": "La Chaîne De Paul"},
+                        {"ratingKey": "2", "title": "La Chaîne De P a U L"},
+                    ]
+                }
+            },
+        )
+    )
+    for rk, path in (("1", "/yt/La chaîne de Paul"), ("2", "/yt/La chaîne de P.A.U.L")):
+        respx.get(f"{BASE}/library/metadata/{rk}").mock(
+            return_value=httpx.Response(
+                200,
+                json={
+                    "MediaContainer": {
+                        "Metadata": [{"ratingKey": rk, "title": "x", "Location": [{"path": path}]}]
+                    }
+                },
+            )
+        )
+    with PlexClient(BASE, "tok") as c:
+        assert c.find_show(7, "La chaîne de P.A.U.L", "/yt/La chaîne de P.A.U.L").rating_key == "2"
+        assert c.find_show(7, "La chaîne de P.A.U.L", "/yt/elsewhere") is None
+        assert c.find_show(7, "la chaîne de p.a.u.l").rating_key == "1"
+        assert c.find_show(7, "Nope", "/yt/Nope") is None

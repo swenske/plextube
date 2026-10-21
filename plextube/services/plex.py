@@ -41,10 +41,16 @@ class Item:
     last_viewed_at: datetime | None
     parent_rating_key: str | None = None
     grandparent_rating_key: str | None = None
+    locations: list[str] = field(default_factory=list)
 
 
 def _norm(path: str) -> str:
     return unicodedata.normalize("NFC", path)
+
+
+def _loose(title: str) -> str:
+    """Letters and digits only: Plex's TV scanner rewrites folder names ("P.A.U.L" -> "P a U L")."""
+    return "".join(ch for ch in _norm(title).casefold() if ch.isalnum())
 
 
 class PlexClient:
@@ -153,12 +159,25 @@ class PlexClient:
         self._request("PUT", f"/library/sections/{section_key}/emptyTrash")
 
     # ----- items ---------------------------------------------------------------------------------
-    def find_show(self, section_key: int, title: str) -> Item | None:
-        mc = self._container(f"/library/sections/{section_key}/all", type=SHOW, title=title)
-        wanted = _norm(title).lower()
-        for m in mc.get("Metadata", []) or []:
-            if _norm(m.get("title", "")).lower() == wanted:
+    def find_show(self, section_key: int, title: str, path: str | None = None) -> Item | None:
+        """The show created from folder `title` (its full path is `path` on the Plex server).
+
+        Plex's TV scanner derives the title from the folder name but rewrites punctuation and case
+        ("La chaîne de P.A.U.L" -> "La Chaîne De P a U L", "Underscore_" -> "Underscore"), so an
+        exact match is tried first, then a loose one confirmed by the show's folder when known.
+        """
+        shows = self._container(f"/library/sections/{section_key}/all", type=SHOW).get("Metadata") or []
+        wanted = _norm(title).casefold()
+        for m in shows:
+            if _norm(m.get("title", "")).casefold() == wanted:
                 return _item(m)
+        loose = _loose(title)
+        for m in shows:
+            if _loose(m.get("title", "")) != loose:
+                continue
+            item = self.item(str(m.get("ratingKey")))
+            if item is not None and (path is None or _norm(path) in item.locations):
+                return item
         return None
 
     def episodes(self, show_rating_key: str) -> list[Item]:
@@ -207,4 +226,5 @@ def _item(m: dict) -> Item:
         last_viewed_at=datetime.fromtimestamp(lv) if lv else None,
         parent_rating_key=str(m["parentRatingKey"]) if m.get("parentRatingKey") else None,
         grandparent_rating_key=str(m["grandparentRatingKey"]) if m.get("grandparentRatingKey") else None,
+        locations=[_norm(loc["path"]) for loc in m.get("Location", []) or [] if loc.get("path")],
     )
