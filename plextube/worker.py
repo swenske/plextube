@@ -84,7 +84,17 @@ class Worker:
                 .scalars()
                 .all()
             )
+            running_keys = {
+                k
+                for (k,) in s.execute(
+                    select(Job.dedupe_key).where(Job.status == JobStatus.RUNNING, Job.dedupe_key.is_not(None))
+                )
+            }
             for job in candidates:
+                # Never run two jobs with the same key at once (e.g. the backfill check of a new
+                # channel and a manual "Check now"): the second one would re-insert the same videos.
+                if job.dedupe_key and job.dedupe_key in running_keys:
+                    continue
                 is_download = job.type in DOWNLOAD_TYPES
                 if is_download and downloads >= app.download_concurrency:
                     continue
@@ -100,6 +110,8 @@ class Worker:
                 task = asyncio.create_task(asyncio.to_thread(self._run, job.id, job.type, job.payload))
                 self._tasks[job.id] = (job.type, task)
                 task.add_done_callback(lambda _t, jid=job.id: self._tasks.pop(jid, None))
+                if job.dedupe_key:
+                    running_keys.add(job.dedupe_key)
                 if is_download:
                     downloads += 1
                 else:

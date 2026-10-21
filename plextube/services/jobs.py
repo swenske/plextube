@@ -286,10 +286,15 @@ def check_channel(ctx: JobContext, payload: dict) -> None:
         channel = s.get(Channel, channel_id)
         if channel is None:
             return
+        # Another check of this channel may have run meanwhile: skip what it already inserted.
+        present = set(s.execute(select(Video.video_id).where(Video.channel_id == channel.id)).scalars())
         for info, status, note in other:
-            s.add(_new_video(channel, info, status, note=note, tab="videos"))
+            if info.id not in present:
+                s.add(_new_video(channel, info, status, note=note, tab="videos"))
         created = 0
         for info, tab in accepted:
+            if info.id in present:
+                continue
             season = (info.upload_date or date.today()).year
             episode = naming.next_episode_number(s, channel.id, season)
             video = _new_video(channel, info, VideoStatus.NEW, tab=tab, season=season, episode=episode)
