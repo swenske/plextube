@@ -74,10 +74,11 @@ pip-audit:
   stage: lint
   allow_failure: true
   before_script:
-    - pip install --quiet -e ".[dev]" pip-audit
+    - pip install --quiet ".[dev]" pip-audit
   script:
-    # the project itself is not on PyPI: audit its dependencies only
-    - pip-audit --strict --desc on --skip-editable
+    # the project itself is not on PyPI: audit the installed dependencies only
+    - pip freeze --exclude plextube --exclude pip-audit > /tmp/requirements.txt
+    - pip-audit --strict --desc on --no-deps -r /tmp/requirements.txt
 
 bgutil-versions:
   image: python:3.13-slim
