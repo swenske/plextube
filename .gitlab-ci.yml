@@ -14,6 +14,12 @@ workflow:
       when: never                      # the release commit itself; the tag runs the build
     - if: $CI_COMMIT_BRANCH || $CI_COMMIT_TAG || $CI_PIPELINE_SOURCE == "schedule"
 
+include:
+  # semantic-release job (stage release, push pipelines of main only; needs SEMANTIC_RELEASE_TOKEN)
+  - project: ci-cd/semantic-release
+    ref: v2.0.0
+    file: gitlab-ci.yml
+
 stages:
   - lint
   - test
@@ -22,6 +28,7 @@ stages:
 
 variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  SEMANTIC_CONFIG_FILE: python
   # The name friends pull (the internal $CI_REGISTRY_IMAGE carries a port); same repository.
   PUBLIC_IMAGE: registry.sw-servers.net/swenske/plextube
   # Set both to "linux/amd64,linux/arm64" / "buildx" once the multi-arch runner is registered.
