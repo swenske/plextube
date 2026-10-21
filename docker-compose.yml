@@ -40,6 +40,12 @@ services:
       - "traefik.enable=false"
 
 networks:
-  plextube-internal: {}
+  # IPv6 (ULA, NAT66 by Docker to the host's address): YouTube over IPv6 is much faster from
+  # this network than the IPv4 path (Free -> Google).
+  plextube-internal:
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd42:7b53:10::/64
   traefik.int:
     external: true
