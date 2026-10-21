@@ -75,10 +75,11 @@ bgutil-versions:
   stage: lint
   script:
     # the pip plugin and the sidecar image are released in lockstep and must be on the same version
-    - pin=$(grep -oE 'bgutil-ytdlp-pot-provider==[0-9.]+' pyproject.toml | cut -d= -f3)
-    - img=$(grep -oE 'bgutil-ytdlp-pot-provider:[0-9.]+' docker-compose.yml | cut -d: -f2)
-    - echo "pyproject $pin / compose $img"
-    - test -n "$pin" && test "$pin" = "$img"
+    - |
+      pin=$(grep -oE 'bgutil-ytdlp-pot-provider==[0-9.]+' pyproject.toml | cut -d= -f3)
+      img=$(grep -oE 'bgutil-ytdlp-pot-provider:[0-9.]+' docker-compose.yml | cut -d: -f2)
+      echo "pyproject $pin / compose $img"
+      test -n "$pin" && test "$pin" = "$img"
 
 pytest:
   extends: .python
