@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" width="96" alt="plextube"></p>
+
 # plextube
 
 Follow YouTube channels and playlists from Plex. plextube downloads the new videos of the channels you
@@ -103,6 +105,18 @@ See [docs/reverse-proxy.md](docs/reverse-proxy.md) (Traefik, Caddy, nginx).
 ```sh
 docker compose pull && docker compose up -d
 ```
+
+plextube never updates itself: a container cannot replace its own image, and giving the application
+the Docker socket would hand it root on your host. If you want unattended updates, do it from the
+host (a cron entry, here nightly at 05:00):
+
+```
+0 5 * * * cd /opt/plextube && docker compose pull -q && docker compose up -d --quiet-pull
+```
+
+or run [Watchtower](https://containrrr.dev/watchtower/) next to it, restricted to this project
+(`--scope plextube` plus the label `com.centurylinklabs.watchtower.scope=plextube` on the service).
+The built-in check below tells you when an update is waiting, so manual updates stay easy.
 
 Images: `registry.sw-servers.net/swenske/plextube` with tags `latest`, `X`, `X.Y` and `X.Y.Z`
 (amd64 and arm64). Every release gets a tag; every week the latest release is rebuilt with the current
