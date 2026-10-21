@@ -73,8 +73,11 @@ only set what the container needs at start:
 
 ### Volumes and permissions
 
-The container runs as uid 1000. `/media` must be writable by it; files are created with the mount's
-ownership (on a CIFS/NFS mount of a NAS, mount with `uid=1000,gid=1000`). Downloads land in
+The application runs as `PUID:PGID` (default 1000:1000, set them in `.env` to your own user); at
+start the container makes `/data` and the top of `/media` owned by that user, so a freshly created
+`./data` or `./media` folder just works. `/media` must be writable by it: on a CIFS/NFS mount of a
+NAS, mount with `uid=1000,gid=1000` (or your PUID). If you prefer, add `user: "1000:1000"` to the
+service: the container then never runs as root and skips the ownership fix. Downloads land in
 `/media/.incoming/<id>/` and are renamed into place once complete, so Plex never scans partial files.
 
 ### Quality

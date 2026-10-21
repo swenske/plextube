@@ -45,7 +45,7 @@ ENV PYTHONUNBUFFERED=1 \
 
 # hadolint ignore=DL3008
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ffmpeg ca-certificates curl tini \
+ && apt-get install -y --no-install-recommends ffmpeg ca-certificates curl tini gosu \
  && rm -rf /var/lib/apt/lists/*
 
 COPY --from=deno /out/deno /usr/local/bin/deno
@@ -62,11 +62,13 @@ RUN echo "${BUILD_RELEASE}" > /app/BUILD_RELEASE \
  && deno --version \
  && python -c "import yt_dlp, plextube; print('plextube', plextube.__version__, 'yt-dlp', yt_dlp.version.__version__)"
 
-USER 1000:1000
+COPY docker/entrypoint.sh /usr/local/bin/plextube-entrypoint
+# Starts as root and drops to PUID:PGID (1000:1000) after fixing the mounts' ownership; a compose
+# "user:" line skips that and runs the command directly.
 VOLUME ["/data", "/media"]
 EXPOSE 8080
 HEALTHCHECK --interval=60s --timeout=5s --start-period=30s --retries=3 \
   CMD ["curl", "-fsS", "http://127.0.0.1:8080/healthz"]
 
-ENTRYPOINT ["tini", "--"]
+ENTRYPOINT ["tini", "--", "plextube-entrypoint"]
 CMD ["plextube"]

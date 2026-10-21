@@ -5,11 +5,13 @@ services:
     image: registry.sw-servers.net/swenske/plextube:latest
     container_name: plextube
     restart: unless-stopped
-    user: "1000:1000"
     ports:
       - "8080:8080"
     environment:
       TZ: ${TZ:-UTC}
+      # the user that owns ./data and ./media (files are created with it)
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
       PLEXTUBE_SECRET_KEY: ${PLEXTUBE_SECRET_KEY:?set it in .env (openssl rand -hex 32)}
       PLEXTUBE_ADMIN_PASSWORD: ${PLEXTUBE_ADMIN_PASSWORD:-}
       PLEXTUBE_BASE_URL: ${PLEXTUBE_BASE_URL:-}
