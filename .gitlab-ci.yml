@@ -10,7 +10,7 @@ workflow:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
       when: never                      # no duplicate branch + MR pipelines
-    - if: $CI_COMMIT_BRANCH && $CI_COMMIT_TITLE =~ /^chore\(release\): /
+    - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_TITLE =~ /^chore\(release\): /'
       when: never                      # the release commit itself; the tag runs the build
     - if: $CI_COMMIT_BRANCH || $CI_COMMIT_TAG || $CI_PIPELINE_SOURCE == "schedule"
 
