@@ -33,6 +33,7 @@ class AppSettings:
     ntfy_token: str = ""
     ntfy_on_new: bool = True
     ntfy_on_error: bool = True
+    ntfy_on_update: bool = True
     default_backfill_n: int = 5
     default_keep_last_n: int = 0
     default_delete_after_watched_days: int = 0

@@ -33,9 +33,21 @@ def test_login_and_pages(client):
     assert r.status_code == 303 and r.headers["location"] == "/channels"
     cookie = r.cookies.get("pt_session")
     assert cookie
-    for path in ("/", "/channels", "/channels/new", "/channels/import", "/activity", "/settings"):
+    for path in (
+        "/",
+        "/channels",
+        "/channels?q=tech",
+        "/channels/new",
+        "/channels/import",
+        "/activity",
+        "/activity?status=failed&sort=duration&dir=asc",
+        "/activity?sort=bogus",
+        "/settings",
+    ):
         r = client.get(path, cookies={"pt_session": cookie})
         assert r.status_code == 200, path
+    r = client.get("/channels?q=zzz", cookies={"pt_session": cookie}, headers={"HX-Request": "true"})
+    assert r.status_code == 200 and b"No channel matches" in r.content
 
 
 def test_metrics_public(client):

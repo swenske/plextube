@@ -26,6 +26,7 @@ JOB_DOWNLOAD = "download"
 JOB_PLEX_SYNC = "plex_sync"
 JOB_RETENTION = "retention"
 JOB_POSTERS = "posters"
+JOB_PLEX_CLEANUP = "plex_cleanup"
 
 DOWNLOAD_TYPES = {JOB_DOWNLOAD}
 
@@ -125,6 +126,13 @@ def enqueue_plex_sync(
 
 def enqueue_retention(session: Session) -> Job | None:
     return enqueue(session, JOB_RETENTION, {}, priority=6, dedupe_key="retention", label="retention")
+
+
+def enqueue_plex_cleanup(session: Session) -> Job | None:
+    """After files were deleted outside a channel sync: rescan and empty the trash on every server."""
+    return enqueue(
+        session, JOB_PLEX_CLEANUP, {}, priority=4, dedupe_key="plex_cleanup", delay=20, label="plex cleanup"
+    )
 
 
 def enqueue_posters(session: Session) -> Job | None:
@@ -757,6 +765,27 @@ def _refresh_view_state(
                     pi.last_viewed_at = ep.last_viewed_at
 
 
+def plex_cleanup(ctx: JobContext, payload: dict) -> None:
+    with session_scope() as s:
+        servers = [
+            (srv.name, srv.url, rt.crypto.decrypt(srv.token_enc), srv.section_id, srv.section_title)
+            for srv in s.execute(select(PlexServer).where(PlexServer.enabled.is_(True))).scalars()
+        ]
+    for name, url, token, section_id, section_title in servers:
+        try:
+            with PlexClient(url, token) as client:
+                section = client.section(section_id) if section_id else client.find_section(section_title)
+                if section is None:
+                    ctx.log(f"[{name}] library not found")
+                    continue
+                client.refresh(section.key)
+                client.wait_refresh(section.key)
+                client.empty_trash(section.key)
+                ctx.log(f"[{name}] library rescanned, trash emptied")
+        except PlexError as exc:
+            ctx.log(f"[{name}] cleanup failed: {exc}")
+
+
 def posters(ctx: JobContext, payload: dict) -> None:
     with session_scope() as s:
         channels = s.execute(select(Channel)).scalars().all()
@@ -774,4 +803,5 @@ HANDLERS = {
     JOB_PLEX_SYNC: plex_sync,
     JOB_RETENTION: retention,
     JOB_POSTERS: posters,
+    JOB_PLEX_CLEANUP: plex_cleanup,
 }

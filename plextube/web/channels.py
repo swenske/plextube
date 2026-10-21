@@ -10,7 +10,7 @@ from ..db.base import get_db
 from ..db.models import BackfillMode, Channel, Video, VideoStatus
 from ..runtime import rt
 from ..services import library, naming
-from ..services.jobs import enqueue_check, enqueue_plex_sync
+from ..services.jobs import enqueue_check, enqueue_plex_cleanup, enqueue_plex_sync
 from ..services.youtube import SourceInfo, YoutubeError
 from ..settings_store import load_settings
 from .common import form_bool, form_int, hx_redirect, redirect, render
@@ -49,8 +49,19 @@ def _channel_rows(db: Session) -> list[dict]:
 
 
 @router.get("")
-def list_channels(request: Request, db: Session = Depends(get_db)):
-    return render(request, "channels.html", rows=_channel_rows(db))
+def list_channels(request: Request, q: str = "", db: Session = Depends(get_db)):
+    rows = _channel_rows(db)
+    total = len(rows)
+    needle = q.strip().lower()
+    if needle:
+        rows = [
+            r
+            for r in rows
+            if needle in r["c"].name.lower()
+            or needle in (r["c"].handle or "").lower()
+            or needle in r["c"].youtube_id.lower()
+        ]
+    return render(request, "channels.html", rows=rows, q=q, total=total)
 
 
 @router.get("/new")
@@ -264,6 +275,7 @@ def delete(channel_id: int, delete_files: str = Form(""), db: Session = Depends(
         import shutil
 
         shutil.rmtree(library.channel_dir(rt.media_dir, c), ignore_errors=True)
+        enqueue_plex_cleanup(db)
     db.delete(c)
     db.commit()
     return redirect(

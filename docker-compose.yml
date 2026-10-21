@@ -11,6 +11,9 @@ services:
       PLEXTUBE_ADMIN_PASSWORD: ${PLEXTUBE_ADMIN_PASSWORD:-}
       PLEXTUBE_BGUTIL_URL: http://bgutil:4416
       PLEXTUBE_BASE_URL: https://plextube.int.sw-servers.net
+      # update detection: a GitLab deploy token with read_registry (set in .env)
+      PLEXTUBE_REGISTRY_USER: ${PLEXTUBE_REGISTRY_USER:-}
+      PLEXTUBE_REGISTRY_PASSWORD: ${PLEXTUBE_REGISTRY_PASSWORD:-}
     volumes:
       - ./data:/data
       - /mnt/lgsnas01/videos/YouTube:/media

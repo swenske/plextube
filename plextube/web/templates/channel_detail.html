@@ -12,8 +12,22 @@
     <form class="inline-form" hx-post="/channels/{{ c.id }}/check"><button class="small">Check now</button></form>
     <form class="inline-form" hx-post="/channels/{{ c.id }}/sync"><button class="small secondary">Sync Plex</button></form>
     <a href="/channels/{{ c.id }}/edit" role="button" class="small secondary outline">Edit</a>
+    <button class="small secondary outline" onclick="document.getElementById('remove-dialog').showModal()">Remove</button>
   </div>
 </div>
+<dialog id="remove-dialog">
+  <article>
+    <header>Remove {{ c.name }}</header>
+    <p>The channel and its {{ counts.get('done', 0) }} downloaded episode(s) leave plextube. Plex keeps the show until the files are gone and the library is cleaned, which plextube does when the files are deleted.</p>
+    <form method="post" action="/channels/{{ c.id }}/delete">
+      <label><input type="checkbox" name="delete_files"> Also delete the downloaded files ({{ size | size }})</label>
+      <footer class="actions">
+        <button type="button" class="small secondary" onclick="document.getElementById('remove-dialog').close()">Cancel</button>
+        <button type="submit" class="small danger-btn">Remove channel</button>
+      </footer>
+    </form>
+  </article>
+</dialog>
 <div class="chips">
   <a href="/channels/{{ c.id }}" class="{{ 'current' if not status }}"><span class="badge">all</span></a>
   {% for st, n in counts.items() | sort %}<a href="/channels/{{ c.id }}?status={{ st }}" class="{{ 'current' if status == st }}"><span class="badge {{ st }}">{{ st }} {{ n }}</span></a>{% endfor %}

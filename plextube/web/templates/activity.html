@@ -9,14 +9,19 @@
     <form class="inline-form" hx-post="/jobs/clear"><button class="small secondary outline">Clear finished</button></form>
   </div>
 </div>
+{% set sortq = '&sort=' ~ sort ~ '&dir=' ~ dir %}
 <div class="chips">
-  <a href="/activity" class="{{ 'current' if not status }}"><span class="badge">all</span></a>
-  {% for st in ('queued', 'running', 'done', 'failed', 'cancelled') %}<a href="/activity?status={{ st }}" class="{{ 'current' if status == st }}"><span class="badge {{ st }}">{{ st }}</span></a>{% endfor %}
+  <a href="/activity?{{ sortq[1:] }}" class="{{ 'current' if not status }}"><span class="badge">all</span></a>
+  {% for st in ('queued', 'running', 'done', 'failed', 'cancelled') %}<a href="/activity?status={{ st }}{{ sortq }}" class="{{ 'current' if status == st }}"><span class="badge {{ st }}">{{ st }}</span></a>{% endfor %}
 </div>
+{% macro th(key, label) -%}
+  {%- set next = 'asc' if (sort == key and dir == 'desc') else 'desc' -%}
+  <th><a class="sort {{ 'on' if sort == key }}" href="/activity?status={{ status }}&sort={{ key }}&dir={{ next }}">{{ label }}{% if sort == key %} {{ '▲' if dir == 'asc' else '▼' }}{% endif %}</a></th>
+{%- endmacro %}
 {% if jobs %}
 <article style="padding:0 .25rem">
 <table class="compact">
-  <thead><tr><th>#</th><th>Type</th><th>Label</th><th>Status</th><th>Created</th><th>Duration</th><th></th></tr></thead>
+  <thead><tr>{{ th('id', '#') }}{{ th('type', 'Type') }}<th>Label</th>{{ th('status', 'Status') }}{{ th('created', 'Created') }}{{ th('duration', 'Duration') }}<th></th></tr></thead>
   <tbody>
   {% for j in jobs %}
   <tr>

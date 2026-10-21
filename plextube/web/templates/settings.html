@@ -93,6 +93,7 @@
   <fieldset class="cols">
     <input type="hidden" name="_present_ntfy_on_new" value="1"><label><input type="checkbox" name="ntfy_on_new" {{ 'checked' if app.ntfy_on_new }}> New episode downloaded</label>
     <input type="hidden" name="_present_ntfy_on_error" value="1"><label><input type="checkbox" name="ntfy_on_error" {{ 'checked' if app.ntfy_on_error }}> Repeated failures</label>
+    <input type="hidden" name="_present_ntfy_on_update" value="1"><label><input type="checkbox" name="ntfy_on_update" {{ 'checked' if app.ntfy_on_update }}> New image in the registry</label>
   </fieldset>
 </article>
 <button type="submit">Save settings</button>

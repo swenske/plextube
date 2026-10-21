@@ -2,9 +2,14 @@
 {% block title %}Channels{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h2>Channels <small class="muted" style="font-size:.9rem;font-weight:500">{{ rows | length }}</small></h2>
+  <h2>Channels <small class="muted" style="font-size:.9rem;font-weight:500">{{ total }}</small></h2>
+  <form class="searchbox" role="search" action="/channels" method="get" onsubmit="return false">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search channels…" autocomplete="off" aria-label="Search channels"
+      hx-get="/channels" hx-trigger="input changed delay:250ms, search" hx-target="#channel-grid" hx-select="#channel-grid" hx-swap="outerHTML" hx-push-url="true">
+  </form>
   <div class="actions"><a href="/channels/new" role="button" class="small">+ Add</a> <a href="/channels/import" role="button" class="small secondary">Import list</a></div>
 </div>
+<div id="channel-grid">
 {% if rows %}
 <div class="channel-grid">
   {% for r in rows %}
@@ -36,7 +41,10 @@
   </article>
   {% endfor %}
 </div>
+{% elif q %}
+<p class="muted">No channel matches “{{ q }}”.</p>
 {% else %}
 <p class="muted">No channel yet. <a href="/channels/new">Add one</a> or <a href="/channels/import">import a list</a>.</p>
 {% endif %}
+</div>
 {% endblock %}

@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     bgutil_url: str | None = None
     db_url: str | None = None
     base_url: str = ""  # public URL of plextube, used in notifications (optional)
+    # Image to watch for updates (registry v2 API); a read_registry deploy token is enough
+    image: str = "registry.sw-servers.net:8443/swenske/plextube:latest"
+    registry_user: str | None = None
+    registry_password: str | None = None
 
     @property
     def database_url(self) -> str:

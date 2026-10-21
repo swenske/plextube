@@ -10,6 +10,9 @@ from sqlalchemy.orm import Session
 from ..db.base import get_db
 from ..runtime import rt
 from ..services import metrics
+from ..services.update import check_for_update
+from ..settings_store import load_settings
+from .common import hx_redirect
 
 router = APIRouter()
 
@@ -29,6 +32,17 @@ def healthz(db: Session = Depends(get_db)):
     return JSONResponse(
         {"status": "ok" if not problems else "error", "problems": problems}, status_code=status
     )
+
+
+@router.post("/system/update-check")
+def update_check(db: Session = Depends(get_db)):
+    rt.update = check_for_update(rt.settings, load_settings(db), rt.update)
+    u = rt.update
+    if u.error:
+        return hx_redirect("/", f"Update check failed: {u.error}", "error")
+    if u.available:
+        return hx_redirect("/", f"Build {u.latest} is available (running {u.current}).", "warning")
+    return hx_redirect("/", f"Up to date (build {u.current}).")
 
 
 @router.get("/metrics")

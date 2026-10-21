@@ -86,6 +86,8 @@ def dashboard(request: Request, db: Session = Depends(get_db)):
         next_check=rt.scheduler.next_check() if rt.scheduler else None,
         started_at=rt.started_at,
         cookies=rt.cookies_path.exists(),
+        build=rt.build,
+        update=rt.update,
         bgutil=rt.settings.bgutil_url,
     )
 

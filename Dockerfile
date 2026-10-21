@@ -2,6 +2,9 @@ FROM python:3.13-slim
 
 ARG DENO_VERSION=2.9.7
 ARG BUILD_RELEASE=dev
+LABEL org.opencontainers.image.title="plextube" \
+      org.opencontainers.image.source="https://gitlab.sw-servers.net/swenske/plextube" \
+      org.opencontainers.image.version="${BUILD_RELEASE}"
 
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \

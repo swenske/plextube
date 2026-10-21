@@ -15,13 +15,28 @@ from .common import hx_redirect, redirect, render
 router = APIRouter()
 
 
+SORT_COLUMNS = {
+    "id": Job.id,
+    "type": Job.type,
+    "status": Job.status,
+    "created": Job.created_at,
+    "duration": Job.duration,
+}
+
+
 @router.get("/activity")
-def activity(request: Request, status: str = "", db: Session = Depends(get_db)):
+def activity(
+    request: Request, status: str = "", sort: str = "id", dir: str = "desc", db: Session = Depends(get_db)
+):
     q = select(Job)
     if status:
         q = q.where(Job.status == status)
-    jobs = db.execute(q.order_by(Job.id.desc()).limit(200)).scalars().all()
-    return render(request, "activity.html", jobs=jobs, status=status)
+    sort = sort if sort in SORT_COLUMNS else "id"
+    dir = "asc" if dir == "asc" else "desc"
+    column = SORT_COLUMNS[sort]
+    order = column.asc() if dir == "asc" else column.desc()
+    jobs = db.execute(q.order_by(order, Job.id.desc()).limit(200)).scalars().all()
+    return render(request, "activity.html", jobs=jobs, status=status, sort=sort, dir=dir)
 
 
 @router.get("/jobs/{job_id}")

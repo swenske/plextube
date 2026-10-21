@@ -18,6 +18,13 @@ class Runtime:
         self.started_at = datetime.now()
         self.worker = None
         self.scheduler = None
+        self.update = None  # services.update.UpdateInfo, refreshed by the scheduler
+
+    @property
+    def build(self) -> str:
+        from .services.update import current_build
+
+        return current_build()
 
     @property
     def media_dir(self) -> Path:

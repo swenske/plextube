@@ -55,6 +55,12 @@
     <header>System</header>
     <table class="compact">
       <tr><td class="muted">yt-dlp</td><td>{{ ytdlp_version }}</td></tr>
+      <tr><td class="muted">Image</td><td>build {{ build }}
+        {% if update and update.error %}<span class="badge error" title="{{ update.error }}">check failed</span>
+        {% elif update and update.available %}<span class="badge new">build {{ update.latest }} available</span> <code>docker compose pull && docker compose up -d</code>
+        {% elif update %}<span class="badge ok">up to date</span>{% endif %}
+        {% if update and update.checked_at %}<small class="muted">· checked {{ update.checked_at | ago }}</small>{% endif %}
+        <form class="inline-form" hx-post="/system/update-check"><button class="small secondary outline">Check</button></form></td></tr>
       <tr><td class="muted">Next check</td><td>{{ next_check.strftime('%Y-%m-%d %H:%M') if next_check else '-' }} <small class="muted">(every {{ app.check_interval_minutes }} min)</small></td></tr>
       <tr><td class="muted">Started</td><td>{{ started_at | ago }}</td></tr>
       <tr><td class="muted">PO token provider</td><td>{{ bgutil or 'not configured' }}</td></tr>
