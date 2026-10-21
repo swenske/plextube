@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.2](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.0.1...v1.0.2) (2026-10-21)
+
+### Bug Fixes
+
+* **docker:** drop pip and setuptools from the image (their vendored copies carried every CVE trivy found) ([284b0e6](https://gitlab.sw-servers.net/swenske/plextube/commit/284b0e62d1f36630f7437dc26a3fb55022819e2c))
+
 ## [1.0.1](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.0.0...v1.0.1) (2026-10-21)
 
 ### Bug Fixes
