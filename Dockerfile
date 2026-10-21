@@ -58,6 +58,9 @@ COPY plextube ./plextube
 RUN echo "${BUILD_RELEASE}" > /app/BUILD_RELEASE \
  && pip install . \
  && if [ -n "${YTDLP_VERSION}" ]; then pip install "yt-dlp[default]==${YTDLP_VERSION}"; fi \
+ # pip and setuptools are build-time tools; their vendored copies (certifi, urllib3, msgpack...) only add
+ # CVEs to the image, the application does not need them
+ && python -m pip uninstall -y -q setuptools wheel pip \
  && mkdir -p /data /media && chown 1000:1000 /data /media \
  && deno --version \
  && python -c "import yt_dlp, plextube; print('plextube', plextube.__version__, 'yt-dlp', yt_dlp.version.__version__)"
