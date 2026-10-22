@@ -299,6 +299,7 @@ class YoutubeService:
                 "postprocessors": postprocessors,
                 "sleep_interval": self.settings.sleep_interval,
                 "max_sleep_interval": max(self.settings.max_sleep_interval, self.settings.sleep_interval),
+                "sleep_interval_subtitles": self.settings.sleep_subtitles,
                 "overwrites": True,
                 "continuedl": True,
                 "concurrent_fragment_downloads": 2,

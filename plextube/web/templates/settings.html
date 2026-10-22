@@ -68,11 +68,16 @@
   <fieldset class="cols">
     <label>Subtitle languages <input name="subtitles_langs" value="{{ app.subtitles_langs }}" placeholder="fr,en (empty = none)"></label>
     <label>SponsorBlock categories <input name="sponsorblock_categories" value="{{ app.sponsorblock_categories }}"></label>
-    <label>Pause between requests (s) <input type="number" step="0.5" name="sleep_requests" value="{{ app.sleep_requests }}"></label>
-    <label>Pause between downloads (s) <input type="number" name="sleep_interval" value="{{ app.sleep_interval }}"></label>
     <label>YouTube player clients <input name="player_clients" value="{{ app.player_clients }}" placeholder="default (e.g. mweb,tv,web_safari)"></label>
     <label>Plex sync delay after a download (s) <input type="number" name="plex_sync_debounce" min="0" value="{{ app.plex_sync_debounce }}"></label>
   </fieldset>
+  <fieldset class="cols">
+    <label>Pause between YouTube requests (s) <input type="number" step="0.25" min="0" name="sleep_requests" value="{{ app.sleep_requests }}"></label>
+    <label>Pause before a download, min (s) <input type="number" min="0" name="sleep_interval" value="{{ app.sleep_interval }}"></label>
+    <label>Pause before a download, max (s) <input type="number" min="0" name="max_sleep_interval" value="{{ app.max_sleep_interval }}"></label>
+    <label>Pause before each subtitle (s) <input type="number" min="0" name="sleep_subtitles" value="{{ app.sleep_subtitles }}"></label>
+  </fieldset>
+  <small class="muted">Without cookies YouTube allows an address about 1000 requests an hour, then blocks it for a while ("This content isn't available, try again later", "Sign in to confirm you're not a bot"). These pauses keep plextube under that: read "YouTube rate limits" in the README before lowering them.</small>
 </article>
 <article>
   <header><strong>Retention defaults</strong></header>

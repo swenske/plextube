@@ -23,9 +23,12 @@ class AppSettings:
     auto_subs: bool = False
     sponsorblock_enabled: bool = True
     sponsorblock_categories: str = "sponsor,selfpromo,intro,outro,interaction"
-    sleep_requests: float = 1.0
-    sleep_interval: int = 2
-    max_sleep_interval: int = 6
+    # Throttling (see README, "YouTube rate limits"): yt-dlp's `-t sleep` preset, with a longer pause
+    # between requests since nobody waits for a background download.
+    sleep_requests: float = 3.0
+    sleep_interval: int = 10
+    max_sleep_interval: int = 20
+    sleep_subtitles: int = 5
     player_clients: str = ""
     cookies_enabled: bool = False
     ntfy_url: str = ""

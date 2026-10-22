@@ -96,6 +96,40 @@ most of it. If it is not enough, export a `cookies.txt` (Netscape format) from a
 your main account: YouTube can suspend accounts used for downloading. See yt-dlp's
 [wiki page on cookies](https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp).
 
+### YouTube rate limits
+
+YouTube limits what one address may fetch: about 300 videos, or 1000 page/player requests, an hour
+without an account, about 2000 videos (4000 requests) with the cookies of one, according to
+[yt-dlp's wiki](https://github.com/yt-dlp/yt-dlp/wiki/Extractors#this-content-isnt-available-try-again-later).
+Past that, YouTube refuses the address for a while: checks and downloads fail with "This content isn't
+available, try again later", "Sign in to confirm you're not a bot" or HTTP 429. What costs requests:
+listing a channel tab (one or two per tab and per check), the metadata of each new video (a few) and
+each download (a few more, the media itself does not count).
+
+The thresholds, in **Settings > Downloads**:
+
+| Setting | Default | What it does |
+|---|---|---|
+| Pause between YouTube requests | 3 s | before every page, player or listing request: the main brake. At 3 s a job running without stop (a big backfill) stays around 1000 requests an hour |
+| Pause before a download, min / max | 10 / 20 s | random wait before each video |
+| Pause before each subtitle | 5 s | before each subtitle file |
+| Parallel downloads | 1 | each extra download adds its own requests |
+| Check interval | 60 min | every channel is listed at each round |
+| Entries inspected per check | 30 | one page of a channel tab; more means more pages per check |
+| Attempts before giving up / retry failed videos after | 3 / 24 h | a failing video is retried 3 times, then once per period |
+
+The pauses are those of yt-dlp's `-t sleep` preset, with a longer pause between requests since nobody
+waits for a background download. An upgrade moves the values still at the old defaults (1 s, 2 to
+6 s) to these; values you changed are kept. Advice:
+
+- Prefer a backfill of the last N videos or since a date: *everything* on a channel with a thousand
+  videos is several thousand requests, hours of work at these pauses. Add big channels a few at a time.
+- A round of checks costs about one request per channel and per tab (Videos, plus Streams and Shorts if
+  enabled): above about a hundred channels, check every 2 or 3 hours.
+- If YouTube blocks you anyway, do not lower the pauses: wait for it to pass (failed videos are retried
+  on their own) and raise *Pause between YouTube requests*. The bgutil sidecar (PO tokens) avoids
+  most bot checks; cookies raise the limit but put that account at risk (see above).
+
 ### Reverse proxy
 
 See [docs/reverse-proxy.md](docs/reverse-proxy.md) (Traefik, Caddy, nginx).
