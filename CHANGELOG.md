@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.1.0](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.0.2...v1.1.0) (2026-10-22)
+
+### Features
+
+* slower YouTube throttling defaults, documented in the README ([278cd9b](https://gitlab.sw-servers.net/swenske/plextube/commit/278cd9bfcfbeebfb6f00931370d7d815a667fc65))
+
+### Bug Fixes
+
+* **dashboard:** keep the failed jobs list open across refreshes ([96e6bc4](https://gitlab.sw-servers.net/swenske/plextube/commit/96e6bc47232682b21f6101d15036aaeb156ddf8e))
+
 ## [1.0.2](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.0.1...v1.0.2) (2026-10-21)
 
 ### Bug Fixes
