@@ -20,7 +20,7 @@
   <p class="muted" style="margin:0">Idle.</p>
   {% endif %}
   {% if failed_jobs %}
-  <details style="margin-top:.75rem">
+  <details id="failed-jobs" style="margin-top:.75rem">
     <summary><small>{{ failed_jobs | length }} failed job(s) in the last 24 h</small></summary>
     <table class="compact">
       {% for j in failed_jobs %}

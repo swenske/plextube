@@ -96,4 +96,26 @@
   </table>
 </article>
 {% endif %}
+
+<script>
+  // The activity block is re-rendered every 4 s and the page may be reloaded: keep the failed jobs
+  // list open once opened (per tab).
+  (() => {
+    const key = "plextube.failedJobsOpen";
+    let open = false;
+    try { open = sessionStorage.getItem(key) === "1"; } catch (e) {}
+    const restore = () => {
+      const details = document.getElementById("failed-jobs");
+      if (details) details.open = open;
+    };
+    // toggle does not bubble: listen in the capture phase.
+    document.addEventListener("toggle", (e) => {
+      if (e.target.id !== "failed-jobs") return;
+      open = e.target.open;
+      try { sessionStorage.setItem(key, open ? "1" : "0"); } catch (e) {}
+    }, true);
+    document.body.addEventListener("htmx:afterSwap", restore);
+    restore();
+  })();
+</script>
 {% endblock %}
