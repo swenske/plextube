@@ -130,6 +130,22 @@ waits for a background download. An upgrade moves the values still at the old de
   on their own) and raise *Pause between YouTube requests*. The bgutil sidecar (PO tokens) avoids
   most bot checks; cookies raise the limit but put that account at risk (see above).
 
+### YouTube refuses one of your addresses
+
+A different symptom: channel checks work, the video's metadata is fetched, but every download fails
+with `unable to download video data: HTTP Error 403: Forbidden`. YouTube's media servers refuse the
+public address plextube uses (a shared IPv4 behind a home router is often flagged for a while),
+although the other family is clean. Try the download by hand from the container:
+
+```sh
+docker compose exec plextube python -m yt_dlp --test -6 https://www.youtube.com/watch?v=<id>   # IPv6
+docker compose exec plextube python -m yt_dlp --test -4 https://www.youtube.com/watch?v=<id>   # IPv4
+```
+
+If one family works, set **Settings > YouTube connections** to it. Note that a Docker network with an
+IPv6 ULA range (`fd00::/8`, the default of `enable_ipv6`) makes the libc prefer IPv4 for every
+connection, even when the host reaches YouTube over IPv6: *auto* then means IPv4.
+
 ### Reverse proxy
 
 See [docs/reverse-proxy.md](docs/reverse-proxy.md) (Traefik, Caddy, nginx).

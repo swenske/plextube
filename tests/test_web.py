@@ -53,3 +53,20 @@ def test_login_and_pages(client):
 def test_metrics_public(client):
     r = client.get("/metrics")
     assert r.status_code == 200 and b"plextube_videos" in r.content
+
+
+def test_settings_ip_family(client, db):
+    from plextube.settings_store import load_settings
+
+    r = client.post("/login", data={"username": "admin", "password": "test-password"})
+    cookie = r.cookies.get("pt_session")
+    r = client.post("/settings", data={"ip_family": "ipv6"}, cookies={"pt_session": cookie})
+    assert r.status_code == 303 and r.headers["location"] == "/settings"
+    db.expire_all()
+    assert load_settings(db).ip_family == "ipv6"
+    r = client.post("/settings", data={"ip_family": "bogus"}, cookies={"pt_session": cookie})
+    assert r.status_code == 303
+    db.expire_all()
+    assert load_settings(db).ip_family == "ipv6"
+    r = client.get("/settings", cookies={"pt_session": cookie})
+    assert b'<option value="ipv6" selected>' in r.content

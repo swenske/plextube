@@ -134,6 +134,8 @@ class YoutubeService:
             "file_access_retries": 5,
             "extractor_args": {},
         }
+        if self.settings.source_address:
+            opts["source_address"] = self.settings.source_address
         if self.cookies_path:
             opts["cookiefile"] = str(self.cookies_path)
         if self.bgutil_url:

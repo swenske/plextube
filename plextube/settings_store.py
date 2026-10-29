@@ -30,6 +30,9 @@ class AppSettings:
     max_sleep_interval: int = 20
     sleep_subtitles: int = 5
     player_clients: str = ""
+    # "auto" lets the libc choose; "ipv6" / "ipv4" bind yt-dlp's connections to one family (what
+    # `--force-ipv6` / `--force-ipv4` do). See README, "YouTube refuses one of your addresses".
+    ip_family: str = "auto"
     cookies_enabled: bool = False
     ntfy_url: str = ""
     ntfy_topic: str = ""
@@ -59,9 +62,16 @@ class AppSettings:
         return [x.strip() for x in self.player_clients.split(",") if x.strip()]
 
     @property
+    def source_address(self) -> str | None:
+        return IP_FAMILIES.get(self.ip_family)
+
+    @property
     def ntfy_configured(self) -> bool:
         return bool(self.ntfy_url and self.ntfy_topic)
 
+
+# ip_family -> yt-dlp source_address (None = not forced)
+IP_FAMILIES: dict[str, str | None] = {"auto": None, "ipv4": "0.0.0.0", "ipv6": "::"}
 
 FIELD_TYPES = {f.name: f.type for f in fields(AppSettings) if f.name != "extra"}
 

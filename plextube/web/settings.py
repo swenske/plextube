@@ -10,7 +10,7 @@ from ..runtime import rt
 from ..security import hash_password, verify_password
 from ..services.notify import ntfy
 from ..services.plex import PlexClient, PlexError
-from ..settings_store import FIELD_TYPES, coerce, load_settings, save_settings
+from ..settings_store import FIELD_TYPES, IP_FAMILIES, coerce, load_settings, save_settings
 from .common import form_bool, redirect, render
 
 router = APIRouter(prefix="/settings")
@@ -56,6 +56,8 @@ async def save(request: Request, db: Session = Depends(get_db)):
         values["check_interval_minutes"] = max(5, values["check_interval_minutes"])
     if "download_concurrency" in values:
         values["download_concurrency"] = min(4, max(1, values["download_concurrency"]))
+    if values.get("ip_family", "auto") not in IP_FAMILIES:
+        return redirect("/settings", "Invalid value for ip_family.", "error")
     app = save_settings(db, values)
     db.commit()
     if rt.scheduler:

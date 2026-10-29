@@ -57,7 +57,7 @@ COPY plextube ./plextube
 # measured on PyPI (YTDLP_VERSION) so the label matches what is installed.
 RUN echo "${BUILD_RELEASE}" > /app/BUILD_RELEASE \
  && pip install . \
- && if [ -n "${YTDLP_VERSION}" ]; then pip install "yt-dlp[default]==${YTDLP_VERSION}"; fi \
+ && if [ -n "${YTDLP_VERSION}" ]; then pip install "yt-dlp[default,curl-cffi]==${YTDLP_VERSION}"; fi \
  # pip and setuptools are build-time tools; their vendored copies (certifi, urllib3, msgpack...) only add
  # CVEs to the image, the application does not need them
  && python -m pip uninstall -y -q setuptools wheel pip \
