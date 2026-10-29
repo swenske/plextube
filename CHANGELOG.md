@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.0](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.1.0...v1.2.0) (2026-10-29)
+
+### Features
+
+* choose the IP family used to reach YouTube (IPv4 flagged, IPv6 clean) ([99bf060](https://gitlab.sw-servers.net/swenske/plextube/commit/99bf060948ab42f2421a9ebb1975892bac4ba820))
+
 ## [1.1.0](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.0.2...v1.1.0) (2026-10-22)
 
 ### Features
