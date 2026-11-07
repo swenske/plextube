@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.1](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.3.0...v1.3.1) (2026-11-07)
+
+### Bug Fixes
+
+* **ui:** white play icon on thumbnails, Play button next to Delete on the channel page ([04604b1](https://gitlab.sw-servers.net/swenske/plextube/commit/04604b1f86872b7b71a7c6b6bb88477c99b216e1))
+
 ## [1.3.0](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.2.0...v1.3.0) (2026-11-07)
 
 ### Features
