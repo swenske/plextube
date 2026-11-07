@@ -40,3 +40,17 @@ def test_throttling_defaults_moved_unless_changed(tmp_path):
         "max_sleep_interval": "20",
         "check_limit": "30",
     }
+
+
+def test_play_app_links_all_becomes_mobile(tmp_path):
+    url = f"sqlite:///{tmp_path / 'plextube.db'}"
+    cfg = _config(url)
+    command.upgrade(cfg, "9a7a02b7a0b4")
+    engine = sa.create_engine(url)
+    with engine.begin() as conn:
+        conn.execute(sa.text("INSERT INTO setting (key, value) VALUES ('play_app_links', '\"all\"')"))
+    command.upgrade(cfg, "head")
+    with engine.connect() as conn:
+        stored = conn.execute(sa.text("SELECT value FROM setting WHERE key = 'play_app_links'")).scalar()
+    engine.dispose()
+    assert stored == '"mobile"'

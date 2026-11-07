@@ -77,12 +77,12 @@ class AppSettings:
 # ip_family -> yt-dlp source_address (None = not forced)
 IP_FAMILIES: dict[str, str | None] = {"auto": None, "ipv4": "0.0.0.0", "ipv6": "::"}
 
-# play_app_links -> where the play button opens the Plex app (elsewhere: Plex Web)
+# play_app_links -> where the play button opens the Plex app (elsewhere: Plex Web). Never on
+# computers: the Plex desktop app takes plex:// links but opens on its home screen whatever they say.
 PLAY_APP_LINKS = {
     "web": "no device (Plex Web everywhere)",
     "ios": "iPhone and iPad",
     "mobile": "phones and tablets (iOS, Android)",
-    "all": "every device (computers need the Plex desktop app)",
 }
 
 FIELD_TYPES = {f.name: f.type for f in fields(AppSettings) if f.name != "extra"}

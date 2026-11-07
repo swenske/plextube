@@ -137,7 +137,4 @@ def test_play_urls():
         web_url("abc", "42")
         == "https://app.plex.tv/desktop/#!/server/abc/details?key=%2Flibrary%2Fmetadata%2F42"
     )
-    assert (
-        app_url("abc", "42")
-        == "plex://preplay/?metadataKey=%2Flibrary%2Fmetadata%2F42&metadataType=4&server=abc"
-    )
+    assert app_url("abc", "42") == "plex://preplay/?metadataKey=%2Flibrary%2Fmetadata%2F42&server=abc"

@@ -56,7 +56,7 @@
       <select name="play_app_links">
         {% for key, label in play_app_links.items() %}<option value="{{ key }}" {{ 'selected' if app.play_app_links == key }}>{{ label }}</option>{% endfor %}
       </select>
-      <small class="muted">Elsewhere the button opens Plex Web (app.plex.tv, signed in with an account that sees the server). The app link (plex://) is the one Plex for iPhone and iPad opens; on Android and computers it depends on the app: try it, an episode's page has both links.</small></label>
+      <small class="muted">Elsewhere, computers included, the button opens Plex Web (app.plex.tv, signed in with an account that sees the server): the Plex desktop app takes plex:// links but opens on its home screen. The app link is the one Plex for iPhone and iPad opens; on Android it depends on the app version.</small></label>
   </fieldset>
 </article>
 <article>

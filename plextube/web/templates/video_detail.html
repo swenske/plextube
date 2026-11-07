@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/play.html" import play_overlay %}
+{% from "partials/play.html" import play_button, play_overlay %}
 {% block title %}{{ v.title }}{% endblock %}
 {% block content %}
 <p><a href="/channels/{{ v.channel_id }}">← {{ v.channel.name }}</a></p>
@@ -22,10 +22,7 @@
   </table>
   {% endif %}
   <footer class="actions">
-    {% if play %}
-      <a href="{{ play.web }}" target="_blank" rel="noopener" role="button" class="small secondary outline" title="{{ play.server }}">Plex Web</a>
-      <a href="{{ play.app }}" role="button" class="small secondary outline" title="plex:// link, {{ play.server }}">Plex app</a>
-    {% endif %}
+    {{ play_button(play) }}
     {% if v.status in ('failed', 'skipped', 'ignored', 'deleted', 'new') %}<form class="inline-form" hx-post="/videos/{{ v.id }}/download"><button class="small">Download</button></form>{% endif %}
     {% if v.status in ('new', 'queued', 'failed', 'skipped') %}<form class="inline-form" hx-post="/videos/{{ v.id }}/ignore"><button class="small secondary">Ignore</button></form>{% endif %}
     {% if v.status == 'done' %}

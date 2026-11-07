@@ -105,13 +105,13 @@ longer catches come back (queued again, or looked at by the next check like a ne
 
 ### Play in Plex
 
-**Settings > Play in Plex** puts a play button on the thumbnails of the episodes a chosen Plex server
-has (dashboard, channel and episode pages). It opens the episode in Plex Web
-(`app.plex.tv`, signed in with an account that sees the server) or in the Plex app, by its `plex://`
-link, on the devices you pick: iPhone and iPad (the default, the link Plex for iOS opens), phones and
-tablets (adds Android), or every device (computers need the Plex desktop app to open `plex://`
-links). Plex does not document these links: if the app opens on its home screen or not at all, choose
-fewer devices. An episode's page also has both links, *Plex Web* and *Plex app*, to try them.
+**Settings > Play in Plex** puts a play button on the episodes a chosen Plex server has (an icon on
+the dashboard's and the episode page's thumbnails, a *Play* button on the channel and episode pages).
+On computers it opens the episode in Plex Web (`app.plex.tv`, signed in with an account that sees the
+server): the Plex desktop app accepts `plex://` links but opens on its home screen whatever they point
+to. On the phones and tablets you pick, it opens the Plex app by its `plex://` link instead: iPhone and
+iPad (the default, the link Plex for iOS opens) or also Android. Plex does not document these links:
+if the app opens on its home screen or not at all, choose fewer devices.
 
 ### cookies.txt
 
