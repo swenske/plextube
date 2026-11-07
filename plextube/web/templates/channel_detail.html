@@ -35,12 +35,12 @@
 </div>
 {% if videos %}
 <article style="padding:0 .25rem">
-<table class="compact">
+<table class="compact videos">
   <thead><tr><th></th><th>Episode</th><th>Status</th><th></th></tr></thead>
   <tbody>
   {% for v in videos %}
   <tr>
-    <td class="tcell"><div class="thumbwrap"><a href="/videos/{{ v.id }}">{% if v.thumbnail_url %}<img class="vthumb" src="{{ v.thumbnail_url }}" alt="" loading="lazy">{% else %}<div class="vthumb"></div>{% endif %}</a>{{ play_button(plays.get(v.id)) }}</div></td>
+    <td class="tcell"><a href="/videos/{{ v.id }}">{% if v.thumbnail_url %}<img class="vthumb" src="{{ v.thumbnail_url }}" alt="" loading="lazy">{% else %}<div class="vthumb"></div>{% endif %}</a></td>
     <td>
       <a href="/videos/{{ v.id }}" class="vtitle" title="{{ v.title }}">{{ v.title }}</a>
       <div class="vmeta">{% if v.code %}{{ v.code }} · {% endif %}{{ v.upload_date or '' }} · {{ v.duration | duration }}{% if v.size %} · {{ v.size | size }}{% endif %}{% if v.note %} · {{ v.note[:100] }}{% endif %}</div>
@@ -50,7 +50,7 @@
     <td class="actions">
       {% if v.status in ('failed', 'skipped', 'ignored', 'deleted', 'new') %}<form class="inline-form" hx-post="/videos/{{ v.id }}/download"><button class="small">Download</button></form>{% endif %}
       {% if v.status in ('new', 'queued', 'failed', 'skipped') %}<form class="inline-form" hx-post="/videos/{{ v.id }}/ignore"><button class="small secondary">Ignore</button></form>{% endif %}
-      {% if v.status == 'done' %}<form class="inline-form" hx-post="/videos/{{ v.id }}/delete" hx-confirm="Delete the files of this episode?"><button class="small secondary">Delete</button></form>{% endif %}
+      {% if v.status == 'done' %}{{ play_button(plays.get(v.id)) }}<form class="inline-form" hx-post="/videos/{{ v.id }}/delete" hx-confirm="Delete the files of this episode?"><button class="small secondary">Delete</button></form>{% endif %}
     </td>
   </tr>
   {% endfor %}

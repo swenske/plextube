@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% from "partials/play.html" import play_button %}
+{% from "partials/play.html" import play_overlay %}
 {% block title %}{{ v.title }}{% endblock %}
 {% block content %}
 <p><a href="/channels/{{ v.channel_id }}">← {{ v.channel.name }}</a></p>
 <article>
   <header style="display:flex; gap:1rem; text-transform:none; letter-spacing:0; font-size:inherit; color:inherit; font-weight:inherit;">
-    {% if v.thumbnail_url %}<div class="thumbwrap big"><img class="thumb" src="{{ v.thumbnail_url }}" alt="">{{ play_button(play) }}</div>{% endif %}
+    {% if v.thumbnail_url %}<div class="thumbwrap big"><img class="thumb" src="{{ v.thumbnail_url }}" alt="">{{ play_overlay(play) }}</div>{% endif %}
     <div>
       <h3 style="margin:0">{{ v.code }} {{ v.title }}</h3>
       <small class="muted"><a href="{{ v.watch_url }}" target="_blank" rel="noopener">{{ v.video_id }}</a> · published {{ v.upload_date or '?' }} · {{ v.duration | duration }}</small>

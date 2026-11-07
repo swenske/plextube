@@ -143,7 +143,7 @@ def test_play_in_plex(client, clean_db):
     app = b"plex://preplay/?metadataKey=%2Flibrary%2Fmetadata%2F42&amp;metadataType=4&amp;server=abc123"
     for path in pages:
         body = client.get(path, cookies=cookies).content
-        assert b'class="plex-play" href="' + web + b'"' in body, path
+        assert b'class="plex-play' in body and b'href="' + web + b'"' in body, path
         assert b'data-app="' + app + b'" data-app-on="mobile"' in body, path
     assert client.get("/settings", cookies=cookies).content.count(b"selected>home<") == 1
 

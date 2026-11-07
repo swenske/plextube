@@ -174,7 +174,7 @@ img.avatar { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; b
 .recent-card .t::after { content: ""; position: absolute; inset: 0; z-index: 1; } /* the whole card opens the episode */
 .recent-card .img:has(.plex-play) > span { right: auto; left: .4rem; }
 .recent-card .m { font-size: .74rem; color: var(--pico-muted-color); }
-.vthumb { width: 104px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; display: block; background: var(--surface-2); }
+.vthumb { width: 104px; max-width: none; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; display: block; background: var(--surface-2); } /* max-width: none, or the table squeezes it to nothing */
 td.tcell { width: 104px; padding-right: 0 !important; }
 .vtitle { font-weight: 600; color: #fff; text-decoration: none; display: block; max-width: 40rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vtitle:hover { color: var(--accent); }
@@ -183,15 +183,16 @@ td.tcell { width: 104px; padding-right: 0 !important; }
 
 /* ----- play in Plex (partials/play.html) ----- */
 .thumbwrap { position: relative; flex: none; }
-.thumbwrap > a, .thumbwrap > img { display: block; }
-.thumbwrap .vthumb, .thumbwrap .thumb { width: 100%; }
-.tcell .thumbwrap { width: 104px; } /* a fixed width: the table would squeeze an image sized in % */
+.thumbwrap > img { display: block; }
+.thumbwrap .thumb { width: 100%; }
 .thumbwrap.big { width: 240px; max-width: 100%; align-self: flex-start; }
-.plex-play { position: absolute; right: .4rem; bottom: .4rem; z-index: 2; width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #15110a; box-shadow: 0 2px 10px rgba(0, 0, 0, .6); transition: transform .12s ease, background-color .12s ease; }
-.plex-play svg { width: 55%; height: 55%; fill: currentColor; margin-left: 10%; }
-.plex-play:hover, .plex-play:focus-visible { background: #ffb820; color: #15110a; transform: scale(1.1); }
-.tcell .plex-play { width: 1.45rem; height: 1.45rem; right: .2rem; bottom: .2rem; }
-.thumbwrap.big .plex-play { width: 2.75rem; height: 2.75rem; right: .55rem; bottom: .55rem; }
+/* the icon's box is as tall as the duration badge and sits on the same line */
+.plex-play.overlay { position: absolute; z-index: 2; right: .15rem; bottom: .15rem; padding: .25rem; line-height: 0; color: #fff; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .85)); transition: transform .12s ease; }
+.plex-play.overlay svg { width: 1.12rem; height: 1.12rem; fill: currentColor; }
+.plex-play.overlay:hover, .plex-play.overlay:focus-visible { color: #fff; transform: scale(1.15); }
+.thumbwrap.big .plex-play.overlay { right: .3rem; bottom: .3rem; }
+.thumbwrap.big .plex-play.overlay svg { width: 2rem; height: 2rem; }
+a.plex-play[role=button] svg { width: 1.1em; height: 1.1em; fill: currentColor; vertical-align: -.2em; margin: 0 .2em 0 -.2em; }
 .filters-help { display: block; margin: -.5rem 0 1rem; }
 
 /* ----- groups, dialogs, sortable headers, search ----- */
@@ -222,5 +223,15 @@ th a.sort:hover, th a.sort.on { color: #fff; }
   .navlinks form { margin-left: .1rem; }
   .brand .word { display: none; }
   .ellipsis, .vtitle { max-width: 14rem; }
-  td.tcell { width: 72px; } .vthumb, .tcell .thumbwrap { width: 72px; }
+  td.tcell { width: 72px; } .vthumb { width: 72px; }
+  /* channel page: thumbnail on the left, title / status / actions stacked, no sideways scroll */
+  table.videos, table.videos tbody { display: block; }
+  table.videos thead { display: none; }
+  table.videos tr { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: .35rem .6rem; padding: .55rem .35rem; border-bottom: 1px solid var(--pico-table-border-color); }
+  table.videos tr:last-child { border-bottom: 0; }
+  table.videos td { padding: 0 !important; border: 0 !important; }
+  table.videos td.tcell { grid-row: span 3; }
+  table.videos td.actions { text-align: left; }
+  table.videos td.actions > :first-child { margin-left: 0; }
+  table.videos .vtitle { max-width: none; }
 }

@@ -1,5 +1,15 @@
-{# Play button over a thumbnail; `link` is a web.play.PlayLink or None. static/play.js swaps the
-   Plex Web href for the app link on the devices the Settings name. #}
+{# Play in Plex; `link` is a web.play.PlayLink or None. The href opens Plex Web; static/play.js swaps
+   it for the app link on the devices the Settings name. #}
+{% macro _attrs(link) -%}
+href="{{ link.web }}" target="_blank" rel="noopener"{% if link.app_on != 'web' %} data-app="{{ link.app }}" data-app-on="{{ link.app_on }}"{% endif %} title="Play in Plex ({{ link.server }})" aria-label="Play in Plex"
+{%- endmacro %}
+
+{# White icon at the bottom right of a thumbnail (inside a positioned box). #}
+{% macro play_overlay(link) -%}
+{% if link %}<a class="plex-play overlay" {{ _attrs(link) }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14.5-8.5z"/></svg></a>{% endif %}
+{%- endmacro %}
+
+{# Small "Play" button, for a row of actions. #}
 {% macro play_button(link) -%}
-{% if link %}<a class="plex-play" href="{{ link.web }}" target="_blank" rel="noopener"{% if link.app_on != 'web' %} data-app="{{ link.app }}" data-app-on="{{ link.app_on }}"{% endif %} title="Play in Plex ({{ link.server }})" aria-label="Play in Plex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></a>{% endif %}
+{% if link %}<a class="plex-play small" role="button" {{ _attrs(link) }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14.5-8.5z"/></svg>Play</a>{% endif %}
 {%- endmacro %}

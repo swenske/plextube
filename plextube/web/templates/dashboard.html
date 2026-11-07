@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/play.html" import play_button %}
+{% from "partials/play.html" import play_overlay %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
 {% set pending = videos.get('new', 0) + videos.get('queued', 0) + videos.get('downloading', 0) %}
@@ -24,7 +24,7 @@
   <div class="recent-grid">
     {% for v in recent %}
     <div class="recent-card" title="{{ v.title }}">
-      <div class="img" {% if v.thumbnail_url %}style="background-image:url('{{ v.thumbnail_url }}')"{% endif %}><span>{{ v.duration | duration }}</span>{{ play_button(plays.get(v.id)) }}</div>
+      <div class="img" {% if v.thumbnail_url %}style="background-image:url('{{ v.thumbnail_url }}')"{% endif %}><span>{{ v.duration | duration }}</span>{{ play_overlay(plays.get(v.id)) }}</div>
       <div class="body">
         <div class="ch">{{ v.channel.name }}</div>
         <a class="t" href="/videos/{{ v.id }}">{{ v.title }}</a>
