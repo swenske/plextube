@@ -85,6 +85,10 @@ class Channel(Base):
     since_date: Mapped[date | None] = mapped_column(Date)  # watermark: older uploads are skipped
     keep_last_n: Mapped[int | None] = mapped_column(Integer)
     delete_after_watched_days: Mapped[int | None] = mapped_column(Integer)
+    # Regular expressions on the title, one per line (services/filters.py): when `title_include` has
+    # any, a video must match one of them; it must match none of `title_exclude`.
+    title_include: Mapped[str | None] = mapped_column(Text)
+    title_exclude: Mapped[str | None] = mapped_column(Text)
     last_checked: Mapped[datetime | None] = mapped_column(DateTime)
     last_error: Mapped[str | None] = mapped_column(Text)
     error_count: Mapped[int] = mapped_column(Integer, default=0)

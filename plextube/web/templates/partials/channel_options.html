@@ -30,3 +30,10 @@
   <label>Keep only the last N episodes <input type="number" name="keep_last_n" min="0" value="{{ c.keep_last_n if c and c.keep_last_n is not none else '' }}" placeholder="default: {{ app.default_keep_last_n or 'unlimited' }}"></label>
   <label>Delete N days after being watched <input type="number" name="delete_after_watched_days" min="0" value="{{ c.delete_after_watched_days if c and c.delete_after_watched_days is not none else '' }}" placeholder="default: {{ app.default_delete_after_watched_days or 'never' }}"></label>
 </fieldset>
+<fieldset class="cols">
+  <label>Download only titles matching
+    <textarea name="title_include" rows="3" spellcheck="false" autocapitalize="off" placeholder="one regular expression per line, e.g. ^\[Interview\]">{{ (c.title_include or '') if c else '' }}</textarea></label>
+  <label>Skip titles matching
+    <textarea name="title_exclude" rows="3" spellcheck="false" autocapitalize="off" placeholder="one regular expression per line, e.g. ^\[Podcast\]">{{ (c.title_exclude or '') if c else '' }}</textarea></label>
+</fieldset>
+<small class="muted filters-help">Title filters: regular expressions (Python syntax), case-insensitive, searched anywhere in the title (anchor with <code>^</code> and <code>$</code>). With "download only" lines a video must match one of them, and it must match no "skip" line. Videos set aside are listed as ignored, Download fetches one anyway; episodes already downloaded are kept.</small>

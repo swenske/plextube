@@ -7,6 +7,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -19,6 +20,21 @@ EPISODE = 4
 
 class PlexError(Exception):
     pass
+
+
+PLEX_WEB = "https://app.plex.tv/desktop/"
+
+
+def web_url(machine_identifier: str, rating_key: str) -> str:
+    """The item's page in Plex Web (app.plex.tv reaches the server through plex.tv)."""
+    key = quote(f"/library/metadata/{rating_key}", safe="")
+    return f"{PLEX_WEB}#!/server/{machine_identifier}/details?key={key}"
+
+
+def app_url(machine_identifier: str, rating_key: str) -> str:
+    """The episode's page in the Plex app (the plex:// scheme the mobile apps register)."""
+    key = quote(f"/library/metadata/{rating_key}", safe="")
+    return f"plex://preplay/?metadataKey={key}&metadataType={EPISODE}&server={machine_identifier}"
 
 
 @dataclass

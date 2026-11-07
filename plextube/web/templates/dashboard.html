@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/play.html" import play_button %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
 {% set pending = videos.get('new', 0) + videos.get('queued', 0) + videos.get('downloading', 0) %}
@@ -22,14 +23,14 @@
   {% if recent %}
   <div class="recent-grid">
     {% for v in recent %}
-    <a class="recent-card" href="/videos/{{ v.id }}" title="{{ v.title }}">
-      <div class="img" {% if v.thumbnail_url %}style="background-image:url('{{ v.thumbnail_url }}')"{% endif %}><span>{{ v.duration | duration }}</span></div>
+    <div class="recent-card" title="{{ v.title }}">
+      <div class="img" {% if v.thumbnail_url %}style="background-image:url('{{ v.thumbnail_url }}')"{% endif %}><span>{{ v.duration | duration }}</span>{{ play_button(plays.get(v.id)) }}</div>
       <div class="body">
         <div class="ch">{{ v.channel.name }}</div>
-        <div class="t">{{ v.title }}</div>
+        <a class="t" href="/videos/{{ v.id }}">{{ v.title }}</a>
         <div class="m">{{ v.code }} · {{ v.size | size }} · {{ v.downloaded_at | ago }}</div>
       </div>
-    </a>
+    </div>
     {% endfor %}
   </div>
   {% else %}<p class="muted">Nothing yet.</p>{% endif %}

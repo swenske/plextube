@@ -47,6 +47,10 @@ class AppSettings:
     plex_sync_debounce: int = 30
     max_attempts: int = 3
     retry_failed_after_hours: int = 24
+    # Play button on the thumbnails: the Plex server it opens the episode on (0 = no button), and the
+    # devices where it opens the Plex app rather than Plex Web (PLAY_APP_LINKS).
+    play_server_id: int = 0
+    play_app_links: str = "ios"
     extra: dict = field(default_factory=dict)
 
     @property
@@ -72,6 +76,14 @@ class AppSettings:
 
 # ip_family -> yt-dlp source_address (None = not forced)
 IP_FAMILIES: dict[str, str | None] = {"auto": None, "ipv4": "0.0.0.0", "ipv6": "::"}
+
+# play_app_links -> where the play button opens the Plex app (elsewhere: Plex Web)
+PLAY_APP_LINKS = {
+    "web": "no device (Plex Web everywhere)",
+    "ios": "iPhone and iPad",
+    "mobile": "phones and tablets (iOS, Android)",
+    "all": "every device (computers need the Plex desktop app)",
+}
 
 FIELD_TYPES = {f.name: f.type for f in fields(AppSettings) if f.name != "extra"}
 

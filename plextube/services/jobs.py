@@ -14,10 +14,10 @@ from ..db.base import session_scope
 from ..db.models import BackfillMode, Channel, Job, JobStatus, PlexItem, PlexServer, Video, VideoStatus
 from ..runtime import rt
 from ..settings_store import AppSettings, load_settings
-from . import library, metrics, naming
+from . import filters, library, metrics, naming
 from .notify import ntfy
 from .plex import EPISODE, SHOW, PlexClient, PlexError
-from .youtube import DownloadOptions, VideoInfo, VideoUnavailable, YoutubeError
+from .youtube import DownloadOptions, FlatEntry, VideoInfo, VideoUnavailable, YoutubeError
 
 log = logging.getLogger("plextube.jobs")
 
@@ -198,6 +198,7 @@ def check_channel(ctx: JobContext, payload: dict) -> None:
         name = channel.name
         include_shorts = channel.include_shorts
         since_date = channel.since_date
+        title_filter = filters.TitleFilter.of(channel)
         mode, n, since = _parse_backfill(channel, app)
     ctx.logger.extra["channel"] = name
     yt = rt.youtube(app)
@@ -226,6 +227,13 @@ def check_channel(ctx: JobContext, payload: dict) -> None:
                     break
                 if entry.live_status in ("is_upcoming", "is_live"):
                     continue
+                # On the listing's title: a video the filters set aside costs no metadata request.
+                note = title_filter.reason(entry.title) if title_filter and entry.title else None
+                if note:
+                    ctx.log(f"{entry.id}: {note}")
+                    other.append((_flat_info(entry), VideoStatus.IGNORED, note))
+                    known[entry.id] = (VideoStatus.IGNORED, 0, 0)
+                    continue
                 try:
                     info = yt.fetch_info(entry.id)
                     fetched += 1
@@ -235,29 +243,15 @@ def check_channel(ctx: JobContext, payload: dict) -> None:
                         ctx.log(f"{entry.id}: not yet available, will retry")
                         continue
                     ctx.log(f"{entry.id}: unavailable, ignored ({msg[:120]})")
-                    other.append(
-                        (
-                            VideoInfo(
-                                entry.id,
-                                entry.title,
-                                None,
-                                None,
-                                entry.duration,
-                                None,
-                                None,
-                                None,
-                                entry.url,
-                                None,
-                                None,
-                            ),
-                            VideoStatus.IGNORED,
-                            msg[:200],
-                        )
-                    )
+                    other.append((_flat_info(entry), VideoStatus.IGNORED, msg[:200]))
                     known[entry.id] = (VideoStatus.IGNORED, 0, 0)
                     continue
                 known[entry.id] = (VideoStatus.NEW, 0, 0)
                 if info.live_status in ("is_upcoming", "is_live", "post_live"):
+                    continue
+                note = title_filter.reason(info.title) if title_filter and not entry.title else None
+                if note:  # the listing had no title
+                    other.append((info, VideoStatus.IGNORED, note))
                     continue
                 short = tab == "shorts" or naming.is_short(info.raw)
                 if short and not include_shorts:
@@ -334,6 +328,23 @@ def check_channel(ctx: JobContext, payload: dict) -> None:
     )
 
 
+def _flat_info(entry: FlatEntry) -> VideoInfo:
+    """What the listing tells of a video whose metadata is not read."""
+    return VideoInfo(
+        id=entry.id,
+        title=entry.title,
+        description=None,
+        upload_date=None,
+        duration=entry.duration,
+        width=None,
+        height=None,
+        live_status=entry.live_status,
+        webpage_url=entry.url,
+        thumbnail=entry.thumbnail,
+        channel_id=None,
+    )
+
+
 def _new_video(
     channel: Channel,
     info: VideoInfo,
@@ -379,6 +390,8 @@ def download(ctx: JobContext, payload: dict) -> None:
         video.error = None
         attempts = video.attempts
         video_id, title, season, episode = video.video_id, video.title, video.season, video.episode
+        # Set aside from the listing (a title filter) then asked for: its metadata was never read.
+        unread = video.upload_date is None
         channel_name, channel_id = channel.name, channel.id
     ctx.logger.extra.update({"channel": channel_name, "video_id": video_id})
     if season is None or episode is None:
@@ -417,6 +430,8 @@ def download(ctx: JobContext, payload: dict) -> None:
     rt.progress[video_id] = {"title": title, "channel": channel_name, "ratio": 0.0, "status": "starting"}
     try:
         result = yt.download(video_id, incoming, options, progress=progress, logger=ctx.logger)
+        if unread:
+            season, episode = _complete_metadata(vid, channel_id, result.video_info, season)
         basename = naming.episode_basename(channel_name, season, episode, title, video_id)
         ext = result.video_path.suffix.lstrip(".") or "mp4"
         rel = naming.episode_relpath(channel_name, season, basename, ext)
@@ -483,6 +498,21 @@ def download(ctx: JobContext, payload: dict) -> None:
         except KeyError:
             pass
         library.cleanup_incoming(incoming)
+
+
+def _complete_metadata(vid: int, channel_id: int, info: VideoInfo, season: int) -> tuple[int, int]:
+    """Fill what the listing did not tell from the downloaded video's info, and move the episode to
+    the season of its upload year (it got the current year's). Returns its season and episode."""
+    with session_scope() as s:
+        video = s.get(Video, vid)
+        video.description = video.description or info.description
+        video.upload_date = info.upload_date
+        video.duration = video.duration or info.duration
+        video.thumbnail_url = video.thumbnail_url or info.thumbnail
+        if info.upload_date and info.upload_date.year != season:
+            video.season = info.upload_date.year
+            video.episode = naming.next_episode_number(s, channel_id, video.season)
+        return video.season, video.episode
 
 
 def plex_sync(ctx: JobContext, payload: dict) -> None:

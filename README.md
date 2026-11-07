@@ -13,10 +13,11 @@ quality, retention and notifications.
 
 ![Dashboard](docs/screenshots/dashboard.jpg)
 
-**Features**: incremental checks, Shorts ignored (opt-in per channel), live replays optional, backfill
-of the last N videos / since a date / everything, H.264 + AAC MP4 preferred for direct play (or best
-VP9/AV1 up to 4K, per channel), SponsorBlock chapters, subtitles, retention (keep the last N episodes
-and/or delete N days after they were watched in Plex), ntfy notifications, Prometheus metrics, several
+**Features**: incremental checks, Shorts ignored (opt-in per channel), live replays optional, title
+filters (regular expressions, per channel), backfill of the last N videos / since a date / everything,
+H.264 + AAC MP4 preferred for direct play (or best VP9/AV1 up to 4K, per channel), SponsorBlock
+chapters, subtitles, retention (keep the last N episodes and/or delete N days after they were watched
+in Plex), play button opening the episode in Plex, ntfy notifications, Prometheus metrics, several
 Plex servers, bgutil PO-token provider sidecar, optional cookies, update detection, amd64 and arm64.
 
 ## Quick start
@@ -87,6 +88,30 @@ service: the container then never runs as root and skips the ownership fix. Down
 Default: best H.264 video up to 1080p + AAC audio, remuxed to MP4, which every Plex client plays
 directly. YouTube has no H.264 above 1080p: for 1440p or 4K choose the *best available (VP9/AV1)*
 codec, globally or per channel, and check that your players handle it.
+
+### Title filters
+
+Each channel's **Edit** page takes regular expressions on the video title, one per line: *Download
+only titles matching* (a video must match one of them) and *Skip titles matching* (it must match
+none). They are Python regular expressions, case-insensitive, searched anywhere in the title: anchor
+them with `^` and `$`. On a news channel, `^\[Podcast\]` skips "[Podcast] · La chute de CoreWeave en
+Bourse…" and keeps the rest.
+
+A check applies them to the title of the channel's listing, before reading a video's metadata, so a
+video set aside costs no YouTube request. It is listed as *ignored* with the pattern in its note, and
+*Download* fetches it anyway. Changing the filters also applies to the videos already listed: the
+waiting ones a filter now catches are ignored (downloaded episodes are kept), the ones a filter no
+longer catches come back (queued again, or looked at by the next check like a new video).
+
+### Play in Plex
+
+**Settings > Play in Plex** puts a play button on the thumbnails of the episodes a chosen Plex server
+has (dashboard, channel and episode pages). It opens the episode in Plex Web
+(`app.plex.tv`, signed in with an account that sees the server) or in the Plex app, by its `plex://`
+link, on the devices you pick: iPhone and iPad (the default, the link Plex for iOS opens), phones and
+tablets (adds Android), or every device (computers need the Plex desktop app to open `plex://`
+links). Plex does not document these links: if the app opens on its home screen or not at all, choose
+fewer devices. An episode's page also has both links, *Plex Web* and *Plex app*, to try them.
 
 ### cookies.txt
 
@@ -181,7 +206,8 @@ only reads two public URLs (`registry.sw-servers.net` and `gitlab.sw-servers.net
 ## How it works
 
 - **Check** (per channel, every N minutes and on demand): list the channel's `/videos` tab (never
-  contains Shorts), optionally `/streams` and `/shorts`; fetch metadata of unknown ids; videos older
+  contains Shorts), optionally `/streams` and `/shorts`; titles the channel's filters exclude are
+  recorded as *ignored* without further request; fetch metadata of unknown ids; videos older
   than the backfill watermark are recorded as *skipped* (downloadable on request), Shorts as
   *ignored*; the rest gets a season (upload year) and the next episode number, then a download job.
 - **Download**: yt-dlp with the H.264 + AAC format chain (or best), MP4 remux, thumbnail converted to

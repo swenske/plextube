@@ -10,7 +10,14 @@ from ..runtime import rt
 from ..security import hash_password, verify_password
 from ..services.notify import ntfy
 from ..services.plex import PlexClient, PlexError
-from ..settings_store import FIELD_TYPES, IP_FAMILIES, coerce, load_settings, save_settings
+from ..settings_store import (
+    FIELD_TYPES,
+    IP_FAMILIES,
+    PLAY_APP_LINKS,
+    coerce,
+    load_settings,
+    save_settings,
+)
 from .common import form_bool, redirect, render
 
 router = APIRouter(prefix="/settings")
@@ -29,6 +36,7 @@ def _page(request: Request, db: Session, **extra):
         default_prefix=DEFAULT_PATH_PREFIX,
         media_dir=str(rt.media_dir),
         bgutil=rt.settings.bgutil_url,
+        play_app_links=PLAY_APP_LINKS,
         **extra,
     )
 
@@ -58,6 +66,10 @@ async def save(request: Request, db: Session = Depends(get_db)):
         values["download_concurrency"] = min(4, max(1, values["download_concurrency"]))
     if values.get("ip_family", "auto") not in IP_FAMILIES:
         return redirect("/settings", "Invalid value for ip_family.", "error")
+    if values.get("play_app_links", "ios") not in PLAY_APP_LINKS:
+        return redirect("/settings", "Invalid value for play_app_links.", "error")
+    if values.get("play_server_id") and db.get(PlexServer, values["play_server_id"]) is None:
+        return redirect("/settings", "Unknown Plex server for the play button.", "error")
     app = save_settings(db, values)
     db.commit()
     if rt.scheduler:
@@ -146,6 +158,8 @@ def plex_delete(server_id: int, db: Session = Depends(get_db)):
     srv = db.get(PlexServer, server_id)
     if srv:
         db.delete(srv)
+        if load_settings(db).play_server_id == server_id:
+            save_settings(db, {"play_server_id": 0})
         db.commit()
     return redirect("/settings", "Server removed.")
 

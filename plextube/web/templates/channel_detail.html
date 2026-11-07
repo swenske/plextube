@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/play.html" import play_button %}
 {% block title %}{{ c.name }}{% endblock %}
 {% block content %}
 <div class="ch-head">
@@ -39,7 +40,7 @@
   <tbody>
   {% for v in videos %}
   <tr>
-    <td class="tcell"><a href="/videos/{{ v.id }}">{% if v.thumbnail_url %}<img class="vthumb" src="{{ v.thumbnail_url }}" alt="" loading="lazy">{% else %}<div class="vthumb"></div>{% endif %}</a></td>
+    <td class="tcell"><div class="thumbwrap"><a href="/videos/{{ v.id }}">{% if v.thumbnail_url %}<img class="vthumb" src="{{ v.thumbnail_url }}" alt="" loading="lazy">{% else %}<div class="vthumb"></div>{% endif %}</a>{{ play_button(plays.get(v.id)) }}</div></td>
     <td>
       <a href="/videos/{{ v.id }}" class="vtitle" title="{{ v.title }}">{{ v.title }}</a>
       <div class="vmeta">{% if v.code %}{{ v.code }} · {% endif %}{{ v.upload_date or '' }} · {{ v.duration | duration }}{% if v.size %} · {{ v.size | size }}{% endif %}{% if v.note %} · {{ v.note[:100] }}{% endif %}</div>

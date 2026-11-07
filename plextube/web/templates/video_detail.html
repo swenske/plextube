@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% from "partials/play.html" import play_button %}
 {% block title %}{{ v.title }}{% endblock %}
 {% block content %}
 <p><a href="/channels/{{ v.channel_id }}">← {{ v.channel.name }}</a></p>
 <article>
   <header style="display:flex; gap:1rem; text-transform:none; letter-spacing:0; font-size:inherit; color:inherit; font-weight:inherit;">
-    {% if v.thumbnail_url %}<img class="thumb" src="{{ v.thumbnail_url }}" alt="">{% endif %}
+    {% if v.thumbnail_url %}<div class="thumbwrap big"><img class="thumb" src="{{ v.thumbnail_url }}" alt="">{{ play_button(play) }}</div>{% endif %}
     <div>
       <h3 style="margin:0">{{ v.code }} {{ v.title }}</h3>
       <small class="muted"><a href="{{ v.watch_url }}" target="_blank" rel="noopener">{{ v.video_id }}</a> · published {{ v.upload_date or '?' }} · {{ v.duration | duration }}</small>
@@ -21,6 +22,10 @@
   </table>
   {% endif %}
   <footer class="actions">
+    {% if play %}
+      <a href="{{ play.web }}" target="_blank" rel="noopener" role="button" class="small secondary outline" title="{{ play.server }}">Plex Web</a>
+      <a href="{{ play.app }}" role="button" class="small secondary outline" title="plex:// link, {{ play.server }}">Plex app</a>
+    {% endif %}
     {% if v.status in ('failed', 'skipped', 'ignored', 'deleted', 'new') %}<form class="inline-form" hx-post="/videos/{{ v.id }}/download"><button class="small">Download</button></form>{% endif %}
     {% if v.status in ('new', 'queued', 'failed', 'skipped') %}<form class="inline-form" hx-post="/videos/{{ v.id }}/ignore"><button class="small secondary">Ignore</button></form>{% endif %}
     {% if v.status == 'done' %}

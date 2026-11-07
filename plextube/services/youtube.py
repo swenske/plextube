@@ -69,6 +69,7 @@ class FlatEntry:
     url: str
     duration: int | None
     live_status: str | None
+    thumbnail: str | None = None
 
 
 @dataclass
@@ -102,6 +103,10 @@ class DownloadResult:
     thumbnail_path: Path | None
     subtitle_paths: list[Path]
     info: dict
+
+    @property
+    def video_info(self) -> VideoInfo:
+        return _to_video_info(self.info)
 
 
 def build_format(max_height: int | None, prefer_h264: bool) -> str:
@@ -222,12 +227,14 @@ class YoutubeService:
                 for entry in entries:
                     if not entry or not entry.get("id"):
                         continue
+                    thumbs = [t["url"] for t in entry.get("thumbnails") or [] if t.get("url")]
                     yield FlatEntry(
                         id=entry["id"],
                         title=entry.get("title") or "",
                         url=entry.get("url") or f"https://www.youtube.com/watch?v={entry['id']}",
                         duration=int(entry["duration"]) if entry.get("duration") else None,
                         live_status=entry.get("live_status"),
+                        thumbnail=thumbs[-1] if thumbs else None,
                     )
                     count += 1
                     if limit and count >= limit:

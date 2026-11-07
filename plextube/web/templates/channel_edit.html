@@ -2,6 +2,7 @@
 {% block title %}Edit {{ c.name }}{% endblock %}
 {% block content %}
 <div class="page-head"><h2>Edit {{ c.name }}</h2></div>
+{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
 <form method="post" action="/channels/{{ c.id }}/edit">
   <label>Folder / show name <input name="name" value="{{ c.name }}" required>
     <small class="muted">Renaming moves the folder on disk and triggers a Plex sync.</small></label>

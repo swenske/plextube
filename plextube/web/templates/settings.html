@@ -44,6 +44,22 @@
 
 <form method="post" action="/settings">
 <article>
+  <header><strong>Play in Plex</strong></header>
+  <fieldset class="cols">
+    <label>Play button on the thumbnails
+      <select name="play_server_id">
+        <option value="0" {{ 'selected' if not app.play_server_id }}>off</option>
+        {% for s in servers %}<option value="{{ s.id }}" {{ 'selected' if app.play_server_id == s.id }}>{{ s.name }}</option>{% endfor %}
+      </select>
+      <small class="muted">Opens the episode on this server, once synced to it.{% if not servers %} Add a Plex server first.{% endif %}</small></label>
+    <label>Open the Plex app on
+      <select name="play_app_links">
+        {% for key, label in play_app_links.items() %}<option value="{{ key }}" {{ 'selected' if app.play_app_links == key }}>{{ label }}</option>{% endfor %}
+      </select>
+      <small class="muted">Elsewhere the button opens Plex Web (app.plex.tv, signed in with an account that sees the server). The app link (plex://) is the one Plex for iPhone and iPad opens; on Android and computers it depends on the app: try it, an episode's page has both links.</small></label>
+  </fieldset>
+</article>
+<article>
   <header><strong>Downloads</strong></header>
   <fieldset class="cols">
     <label>Check interval (minutes) <input type="number" name="check_interval_minutes" min="5" value="{{ app.check_interval_minutes }}"></label>

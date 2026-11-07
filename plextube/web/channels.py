@@ -9,11 +9,12 @@ from sqlalchemy.orm import Session
 from ..db.base import get_db
 from ..db.models import BackfillMode, Channel, Video, VideoStatus
 from ..runtime import rt
-from ..services import library, naming
+from ..services import filters, library, naming
 from ..services.jobs import enqueue_check, enqueue_plex_cleanup, enqueue_plex_sync
 from ..services.youtube import SourceInfo, YoutubeError
 from ..settings_store import load_settings
 from .common import form_bool, form_int, hx_redirect, redirect, render
+from .play import play_links
 
 router = APIRouter(prefix="/channels")
 
@@ -85,7 +86,8 @@ def resolve(request: Request, url: str = Form(...), db: Session = Depends(get_db
     return render(request, "partials/channel_resolved.html", app=app, info=info, url=url, error=error)
 
 
-def _apply_form(c: Channel, form: dict, app) -> None:
+def _apply_form(c: Channel, form: dict, app) -> list[str]:
+    """Copy the options form into `c`; returns what is wrong with it."""
     c.name = naming.channel_folder(form.get("name") or c.name)
     c.enabled = form_bool(form.get("enabled"))
     c.include_streams = form_bool(form.get("include_streams"))
@@ -99,6 +101,11 @@ def _apply_form(c: Channel, form: dict, app) -> None:
     c.subtitles_langs = langs or None
     c.keep_last_n = form_int(form.get("keep_last_n"))
     c.delete_after_watched_days = form_int(form.get("delete_after_watched_days"))
+    problems = []
+    for key, label in (("title_include", "Download only"), ("title_exclude", "Skip")):
+        problems += [f"{label}: invalid regular expression {e}" for e in filters.errors(form.get(key))]
+        setattr(c, key, filters.normalize(form.get(key)))
+    return problems
 
 
 @router.post("")
@@ -121,7 +128,18 @@ async def create(request: Request, db: Session = Depends(get_db)):
     )
     c = _channel_from_info(info, db)
     form.setdefault("enabled", "on")
-    _apply_form(c, form, app)
+    problems = _apply_form(c, form, app)
+    if problems:
+        return render(
+            request,
+            "channel_new.html",
+            app=app,
+            info=info,
+            url=info.url,
+            error=" ".join(problems),
+            draft=c,
+            status_code=400,
+        )
     mode = form.get("backfill_mode") or BackfillMode.LAST_N
     c.backfill_mode = mode
     if mode == BackfillMode.LAST_N:
@@ -204,6 +222,7 @@ def detail(request: Request, channel_id: int, status: str = "", db: Session = De
         status=status,
         size=size or 0,
         folder=library.channel_dir(rt.media_dir, c),
+        plays=play_links(db, load_settings(db), videos),
     )
 
 
@@ -222,7 +241,13 @@ async def edit(request: Request, channel_id: int, db: Session = Depends(get_db))
         return redirect("/channels", "Channel not found.", "error")
     form = dict(await request.form())
     old_name = c.name
-    _apply_form(c, form, load_settings(db))
+    old_filters = (c.title_include, c.title_exclude)
+    app = load_settings(db)
+    problems = _apply_form(c, form, app)
+    if problems:
+        resp = render(request, "channel_edit.html", c=c, app=app, error=" ".join(problems), status_code=400)
+        db.rollback()  # the page shows what was typed, the channel keeps its saved options
+        return resp
     if c.name != old_name:
         old_dir = rt.media_dir / naming.channel_folder(old_name)
         new_dir = library.channel_dir(rt.media_dir, c)
@@ -234,8 +259,25 @@ async def edit(request: Request, channel_id: int, db: Session = Depends(get_db))
                         naming.channel_folder(c.name) + v.file_path[len(naming.channel_folder(old_name)) :]
                     )
         enqueue_plex_sync(db, c)
+    message = "Channel updated."
+    if (c.title_include, c.title_exclude) != old_filters:
+        done = filters.reapply(db, c)
+        if done.released:
+            enqueue_check(db, c, priority=3)
+        message += _filters_message(done)
     db.commit()
-    return redirect(f"/channels/{c.id}", "Channel updated.")
+    return redirect(f"/channels/{c.id}", message)
+
+
+def _filters_message(done: filters.Reapplied) -> str:
+    parts = []
+    if done.ignored:
+        parts.append(f"{done.ignored} waiting video(s) now ignored")
+    if done.restored:
+        parts.append(f"{done.restored} queued again")
+    if done.released:
+        parts.append(f"{done.released} released, a check is queued to look at them again")
+    return f" Title filters: {', '.join(parts)}." if parts else ""
 
 
 @router.post("/{channel_id}/check")

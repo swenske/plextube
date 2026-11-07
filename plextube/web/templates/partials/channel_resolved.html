@@ -26,7 +26,7 @@
       <label>N <input type="number" name="backfill_n" value="{{ app.default_backfill_n }}" min="0"></label>
       <label>Since <input type="date" name="backfill_since"></label>
     </fieldset>
-    {% set c = none %}
+    {% set c = draft if draft is defined else none %}
     {% include "partials/channel_options.html" %}
     <button type="submit">Add channel</button>
   </form>

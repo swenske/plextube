@@ -13,6 +13,7 @@ from ..services import library
 from ..services.youtube import YoutubeService
 from ..settings_store import load_settings
 from .common import render
+from .play import play_links
 
 router = APIRouter()
 
@@ -76,10 +77,12 @@ def _stats(db: Session) -> dict:
 def dashboard(request: Request, db: Session = Depends(get_db)):
     app = load_settings(db)
     disk = library.disk_usage(rt.media_dir)
+    stats = _stats(db)
     return render(
         request,
         "dashboard.html",
-        **_stats(db),
+        **stats,
+        plays=play_links(db, app, stats["recent"]),
         disk=disk,
         app=app,
         ytdlp_version=YoutubeService.version(),

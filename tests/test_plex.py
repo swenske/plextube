@@ -128,3 +128,16 @@ def test_find_show_rewritten_title():
         assert c.find_show(7, "La chaîne de P.A.U.L", "/yt/elsewhere") is None
         assert c.find_show(7, "la chaîne de p.a.u.l").rating_key == "1"
         assert c.find_show(7, "Nope", "/yt/Nope") is None
+
+
+def test_play_urls():
+    from plextube.services.plex import app_url, web_url
+
+    assert (
+        web_url("abc", "42")
+        == "https://app.plex.tv/desktop/#!/server/abc/details?key=%2Flibrary%2Fmetadata%2F42"
+    )
+    assert (
+        app_url("abc", "42")
+        == "plex://preplay/?metadataKey=%2Flibrary%2Fmetadata%2F42&metadataType=4&server=abc"
+    )

@@ -8,7 +8,9 @@ from ..db.models import Video, VideoStatus
 from ..runtime import rt
 from ..services import library
 from ..services.jobs import enqueue_download, enqueue_plex_sync
+from ..settings_store import load_settings
 from .common import hx_redirect, render
+from .play import play_links
 
 router = APIRouter(prefix="/videos")
 
@@ -23,7 +25,8 @@ def detail(request: Request, video_id: int, db: Session = Depends(get_db)):
     if v is None:
         return hx_redirect("/channels", "Video not found.", "error")
     files = library.sidecar_files(rt.media_dir, v)
-    return render(request, "video_detail.html", v=v, files=files)
+    play = play_links(db, load_settings(db), [v]).get(v.id)
+    return render(request, "video_detail.html", v=v, files=files, play=play)
 
 
 @router.post("/{video_id}/download")
