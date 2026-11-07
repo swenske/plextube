@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.0](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.2.0...v1.3.0) (2026-11-07)
+
+### Features
+
+* per-channel title filters and a play button opening episodes in Plex ([3b3b76f](https://gitlab.sw-servers.net/swenske/plextube/commit/3b3b76f1f837868c4566663d9e487a935eaa94c6))
+
 ## [1.2.0](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.1.0...v1.2.0) (2026-10-29)
 
 ### Features
