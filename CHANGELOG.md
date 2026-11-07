@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.3](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.3.2...v1.3.3) (2026-11-07)
+
+### Bug Fixes
+
+* play button opens Plex Web on Android, the Plex app only on iPhone and iPad ([1704fed](https://gitlab.sw-servers.net/swenske/plextube/commit/1704fed3d695276823c5e50287bb7f14a4ee5c49))
+
 ## [1.3.2](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.3.1...v1.3.2) (2026-11-07)
 
 ### Bug Fixes
