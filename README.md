@@ -107,11 +107,10 @@ longer catches come back (queued again, or looked at by the next check like a ne
 
 **Settings > Play in Plex** puts a play button on the episodes a chosen Plex server has (an icon on
 the dashboard's and the episode page's thumbnails, a *Play* button on the channel and episode pages).
-On computers it opens the episode in Plex Web (`app.plex.tv`, signed in with an account that sees the
-server): the Plex desktop app accepts `plex://` links but opens on its home screen whatever they point
-to. On the phones and tablets you pick, it opens the Plex app by its `plex://` link instead: iPhone and
-iPad (the default, the link Plex for iOS opens) or also Android. Plex does not document these links:
-if the app opens on its home screen or not at all, choose fewer devices.
+It opens the episode in Plex Web (`app.plex.tv`, signed in with an account that sees the server), or,
+on iPhone and iPad (unless you turn it off), in the Plex app by its `plex://` link, the one Overseerr
+uses. The Plex apps for computers and Android accept `plex://` and `intent://` links but open on their
+home screen whatever they point to, so they get Plex Web.
 
 ### cookies.txt
 

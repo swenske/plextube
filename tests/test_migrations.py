@@ -42,15 +42,18 @@ def test_throttling_defaults_moved_unless_changed(tmp_path):
     }
 
 
-def test_play_app_links_all_becomes_mobile(tmp_path):
-    url = f"sqlite:///{tmp_path / 'plextube.db'}"
-    cfg = _config(url)
-    command.upgrade(cfg, "9a7a02b7a0b4")
-    engine = sa.create_engine(url)
-    with engine.begin() as conn:
-        conn.execute(sa.text("INSERT INTO setting (key, value) VALUES ('play_app_links', '\"all\"')"))
-    command.upgrade(cfg, "head")
-    with engine.connect() as conn:
-        stored = conn.execute(sa.text("SELECT value FROM setting WHERE key = 'play_app_links'")).scalar()
-    engine.dispose()
-    assert stored == '"mobile"'
+def test_play_app_links_without_app_on_computers_and_android(tmp_path):
+    for old, new in (('"all"', '"ios"'), ('"mobile"', '"ios"'), ('"web"', '"web"')):
+        url = f"sqlite:///{tmp_path / (old.strip(chr(34)) + '.db')}"
+        cfg = _config(url)
+        command.upgrade(cfg, "9a7a02b7a0b4")
+        engine = sa.create_engine(url)
+        with engine.begin() as conn:
+            conn.execute(
+                sa.text("INSERT INTO setting (key, value) VALUES ('play_app_links', :v)"), {"v": old}
+            )
+        command.upgrade(cfg, "head")
+        with engine.connect() as conn:
+            stored = conn.execute(sa.text("SELECT value FROM setting WHERE key = 'play_app_links'")).scalar()
+        engine.dispose()
+        assert stored == new, old

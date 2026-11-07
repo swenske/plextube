@@ -133,12 +133,12 @@ def test_play_in_plex(client, clean_db):
     for path in pages:
         assert b"plex-play" not in client.get(path, cookies=cookies).content, path
 
-    r = client.post("/settings", data={"play_app_links": "all"}, cookies=cookies)
+    r = client.post("/settings", data={"play_app_links": "mobile"}, cookies=cookies)
     assert r.status_code == 303 and "Invalid%20value" in r.headers["set-cookie"]
     r = client.post("/settings", data={"play_server_id": "999"}, cookies=cookies)
     assert r.status_code == 303 and "Unknown%20Plex%20server" in r.headers["set-cookie"]
     r = client.post(
-        "/settings", data={"play_server_id": str(srv.id), "play_app_links": "mobile"}, cookies=cookies
+        "/settings", data={"play_server_id": str(srv.id), "play_app_links": "ios"}, cookies=cookies
     )
     assert r.status_code == 303
     web = b"https://app.plex.tv/desktop/#!/server/abc123/details?key=%2Flibrary%2Fmetadata%2F42"
@@ -146,7 +146,7 @@ def test_play_in_plex(client, clean_db):
     for path in pages:
         body = client.get(path, cookies=cookies).content
         assert b'class="plex-play' in body and b'href="' + web + b'"' in body, path
-        assert b'data-app="' + app + b'" data-app-on="mobile"' in body, path
+        assert b'data-app="' + app + b'" data-app-on="ios"' in body, path
     assert client.get("/settings", cookies=cookies).content.count(b"selected>home<") == 1
 
     client.post(f"/settings/plex/{srv.id}/delete", cookies=cookies)

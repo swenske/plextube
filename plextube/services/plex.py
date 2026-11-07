@@ -32,7 +32,7 @@ def web_url(machine_identifier: str, rating_key: str) -> str:
 
 
 def app_url(machine_identifier: str, rating_key: str) -> str:
-    """The item's page in the Plex mobile apps (the link Overseerr uses for Plex for iOS)."""
+    """The item's page in Plex for iOS (the link Overseerr uses; other Plex apps open their home)."""
     key = quote(f"/library/metadata/{rating_key}", safe="")
     return f"plex://preplay/?metadataKey={key}&server={machine_identifier}"
 
