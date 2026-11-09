@@ -31,6 +31,11 @@ class Runtime:
         return self.settings.media_dir
 
     @property
+    def incoming_dir(self) -> Path:
+        """Where videos are downloaded and post-processed before moving into the library."""
+        return self.settings.incoming_dir or self.media_dir / ".incoming"
+
+    @property
     def data_dir(self) -> Path:
         return self.settings.data_dir
 

@@ -392,6 +392,7 @@ def download(ctx: JobContext, payload: dict) -> None:
         video_id, title, season, episode = video.video_id, video.title, video.season, video.episode
         # Set aside from the listing (a title filter) then asked for: its metadata was never read.
         unread = video.upload_date is None
+        duration = video.duration
         channel_name, channel_id = channel.name, channel.id
     ctx.logger.extra.update({"channel": channel_name, "video_id": video_id})
     if season is None or episode is None:
@@ -401,7 +402,7 @@ def download(ctx: JobContext, payload: dict) -> None:
             s.get(Video, vid).season = season
             s.get(Video, vid).episode = episode
     yt = rt.youtube(app)
-    incoming = library.incoming_dir(rt.media_dir, video_id)
+    incoming = library.incoming_dir(rt.incoming_dir, video_id)
     library.cleanup_incoming(incoming)
     ctx.log(f"downloading {video_id} ({title}) as S{season}E{episode:03d}, format {options.max_height}p")
 
@@ -429,6 +430,7 @@ def download(ctx: JobContext, payload: dict) -> None:
 
     rt.progress[video_id] = {"title": title, "channel": channel_name, "ratio": 0.0, "status": "starting"}
     try:
+        library.check_space(rt.incoming_dir, library.space_needed(duration, options.max_height))
         result = yt.download(video_id, incoming, options, progress=progress, logger=ctx.logger)
         if unread:
             season, episode = _complete_metadata(vid, channel_id, result.video_info, season)

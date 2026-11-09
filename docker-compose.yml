@@ -16,9 +16,13 @@ services:
       PLEXTUBE_ADMIN_PASSWORD: ${PLEXTUBE_ADMIN_PASSWORD:-}
       PLEXTUBE_BASE_URL: ${PLEXTUBE_BASE_URL:-}
       PLEXTUBE_BGUTIL_URL: http://bgutil:4416
+      # ./media on a network share (NAS)? Download and post-process on the local disk, then copy
+      # each video once to the share: uncomment this line and the ./incoming volume below.
+      #PLEXTUBE_INCOMING_DIR: /incoming
     volumes:
       - ./data:/data
       - ./media:/media
+      #- ./incoming:/incoming
     depends_on:
       - bgutil
 

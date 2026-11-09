@@ -62,6 +62,7 @@ only set what the container needs at start:
 | `PLEXTUBE_ADMIN_USER` / `PLEXTUBE_ADMIN_PASSWORD` | `admin` / generated (see logs) | first-start admin account; change the password in Settings afterwards |
 | `PLEXTUBE_DATA_DIR` | `/data` | SQLite database, secret, cookies.txt, caches |
 | `PLEXTUBE_MEDIA_DIR` | `/media` | library root |
+| `PLEXTUBE_INCOMING_DIR` | `/media/.incoming` | where videos are downloaded and post-processed; a local path when `/media` is a network share (see below) |
 | `PLEXTUBE_BGUTIL_URL` | unset | `http://bgutil:4416` to use the PO token provider sidecar (recommended) |
 | `PLEXTUBE_BASE_URL` | empty | public URL of the UI, used as the link in notifications |
 | `PLEXTUBE_UPDATE_CHECK` | `1` | compare the running image with the registry every 6 h (see below); `0` disables |
@@ -80,8 +81,18 @@ The application runs as `PUID:PGID` (default 1000:1000, set them in `.env` to yo
 start the container makes `/data` and the top of `/media` owned by that user, so a freshly created
 `./data` or `./media` folder just works. `/media` must be writable by it: on a CIFS/NFS mount of a
 NAS, mount with `uid=1000,gid=1000` (or your PUID). If you prefer, add `user: "1000:1000"` to the
-service: the container then never runs as root and skips the ownership fix. Downloads land in
-`/media/.incoming/<id>/` and are renamed into place once complete, so Plex never scans partial files.
+service: the container then never runs as root and skips the ownership fix.
+
+Videos are downloaded and post-processed (merge, SponsorBlock, metadata, thumbnail) in
+`PLEXTUBE_INCOMING_DIR/<id>/`, by default `/media/.incoming`, then moved into place once complete,
+so Plex never scans partial files. When `/media` is a network share (SMB/NFS on a NAS), that
+default makes each video cross the network 6 to 7 times in each direction: point
+`PLEXTUBE_INCOMING_DIR` at a local folder instead (uncomment `PLEXTUBE_INCOMING_DIR: /incoming` and
+the `./incoming:/incoming` volume in `docker-compose.yml`). Each finished file is then copied once
+to the share under a hidden temporary name and renamed. That folder needs room for about three
+times the largest video (a download is refused early when it lacks it), and what a crash leaves
+there is removed at the next start. Keep the default when `/media` is a local disk: a separate
+mount turns the free rename into a copy.
 
 ### Quality
 

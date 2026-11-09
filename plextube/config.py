@@ -6,6 +6,7 @@ import secrets
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,6 +18,9 @@ class Settings(BaseSettings):
     admin_password: str | None = None
     data_dir: Path = Path("./data")
     media_dir: Path = Path("./media")
+    # Where videos are downloaded and post-processed before moving into the library; default
+    # <media_dir>/.incoming. A local path spares a network share the post-processing passes.
+    incoming_dir: Path | None = None
     host: str = "0.0.0.0"
     port: int = 8080
     log_json: bool = False
@@ -30,6 +34,11 @@ class Settings(BaseSettings):
     image: str = "registry.sw-servers.net/swenske/plextube:latest"
     registry_user: str | None = None
     registry_password: str | None = None
+
+    @field_validator("incoming_dir", mode="before")
+    @classmethod
+    def _empty_is_default(cls, value):
+        return value or None  # PLEXTUBE_INCOMING_DIR= (empty) keeps the default, not the cwd
 
     @property
     def database_url(self) -> str:

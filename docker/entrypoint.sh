@@ -6,7 +6,7 @@ set -e
 if [ "$(id -u)" = "0" ]; then
   PUID=${PUID:-1000}
   PGID=${PGID:-1000}
-  chown "$PUID:$PGID" /data /media /media/.incoming 2>/dev/null || true
+  chown "$PUID:$PGID" /data /media /media/.incoming ${PLEXTUBE_INCOMING_DIR:+"$PLEXTUBE_INCOMING_DIR"} 2>/dev/null || true
   chown -R "$PUID:$PGID" /data 2>/dev/null || true
   exec gosu "$PUID:$PGID" "$@"
 fi

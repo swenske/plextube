@@ -26,6 +26,8 @@ def healthz(db: Session = Depends(get_db)):
         problems.append(f"database: {exc}")
     if not rt.media_dir.is_dir() or not os.access(rt.media_dir, os.W_OK):
         problems.append("media directory not writable")
+    if not rt.incoming_dir.is_dir() or not os.access(rt.incoming_dir, os.W_OK):
+        problems.append("incoming directory not writable")
     if rt.worker is None or rt.worker._task is None or rt.worker._task.done():
         problems.append("worker not running")
     status = 503 if problems else 200

@@ -65,6 +65,7 @@
         {% if update_check %}<form class="inline-form" hx-post="/system/update-check"><button class="small secondary outline">Check</button></form>{% else %}<small class="muted">· update check disabled</small>{% endif %}</td></tr>
       <tr><td class="muted">Next check</td><td>{{ next_check.strftime('%Y-%m-%d %H:%M') if next_check else '-' }} <small class="muted">(every {{ app.check_interval_minutes }} min)</small></td></tr>
       <tr><td class="muted">Started</td><td>{{ started_at | ago }}</td></tr>
+      <tr><td class="muted">Downloads in</td><td><code>{{ incoming }}</code>{% if incoming_disk %} <small class="muted">· {{ incoming_disk[1] | size }} free</small>{% endif %}</td></tr>
       <tr><td class="muted">PO token provider</td><td>{{ bgutil or 'not configured' }}</td></tr>
       <tr><td class="muted">cookies.txt</td><td>{{ 'present' if cookies else 'none' }}{{ ' (enabled)' if cookies and app.cookies_enabled }}</td></tr>
       <tr><td class="muted">ntfy</td><td>{{ app.ntfy_topic if app.ntfy_configured else 'off' }}</td></tr>

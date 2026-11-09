@@ -84,6 +84,8 @@ def dashboard(request: Request, db: Session = Depends(get_db)):
         **stats,
         plays=play_links(db, app, stats["recent"]),
         disk=disk,
+        incoming=rt.incoming_dir,
+        incoming_disk=library.disk_usage(rt.incoming_dir),
         app=app,
         ytdlp_version=YoutubeService.version(),
         next_check=rt.scheduler.next_check() if rt.scheduler else None,

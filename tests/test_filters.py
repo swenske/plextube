@@ -163,3 +163,28 @@ def test_download_of_a_filtered_video_reads_its_metadata(clean_db, media_dir, mo
     assert v.upload_date == date(2025, 3, 10) and v.description == "D"
     assert v.file_path == "Meta/Season 2025/Meta - S2025E005 - [Podcast] x [pod].mp4"
     assert (media_dir / v.file_path).exists()
+
+
+def test_download_refused_early_without_space(clean_db, media_dir, monkeypatch):
+    from plextube.services import library
+
+    c = _channel(clean_db, name="Full")
+    v = Video(
+        video_id="big", channel_id=c.id, title="t", status="queued", season=2026, episode=1, duration=3600
+    )
+    clean_db.add(v)
+    clean_db.commit()
+
+    class Downloader:
+        def download(self, *a, **kw):
+            raise AssertionError("downloaded without room")
+
+    monkeypatch.setattr(rt, "youtube", lambda app: Downloader())
+    monkeypatch.setattr(library, "disk_usage", lambda p: (10**12, 10**9))
+    import pytest
+
+    with pytest.raises(library.NotEnoughSpace):
+        jobs.download(JobContext(0, jobs.JOB_DOWNLOAD), {"video_id": v.id})
+    clean_db.expire_all()
+    v = clean_db.get(Video, v.id)
+    assert v.status == "failed" and "not enough space" in v.error

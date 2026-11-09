@@ -21,7 +21,7 @@ from .logging_setup import setup_logging
 from .runtime import rt
 from .scheduler import Scheduler
 from .security import hash_password
-from .services import metrics
+from .services import library, metrics
 from .web.common import FLASH_COOKIE, STATIC_DIR
 from .worker import Worker
 
@@ -66,7 +66,9 @@ def bootstrap_admin() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     rt.media_dir.mkdir(parents=True, exist_ok=True)
-    (rt.media_dir / ".incoming").mkdir(exist_ok=True)
+    rt.incoming_dir.mkdir(parents=True, exist_ok=True)
+    if stale := library.clean_incoming_root(rt.incoming_dir):
+        log.info("removed %d unfinished download folder(s) from %s", stale, rt.incoming_dir)
     from .services.youtube import YoutubeService
 
     metrics.INFO.info({"version": __version__, "ytdlp_version": YoutubeService.version()})
@@ -75,7 +77,11 @@ async def lifespan(app: FastAPI):
     rt.scheduler = Scheduler()
     rt.scheduler.start()
     log.info(
-        "plextube %s started (yt-dlp %s), media in %s", __version__, YoutubeService.version(), rt.media_dir
+        "plextube %s started (yt-dlp %s), media in %s, downloads in %s",
+        __version__,
+        YoutubeService.version(),
+        rt.media_dir,
+        rt.incoming_dir,
     )
     try:
         yield
