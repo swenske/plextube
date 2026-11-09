@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.1](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.4.0...v1.4.1) (2026-11-09)
+
+### Bug Fixes
+
+* **build:** download Deno from dl.deno.land instead of GitHub ([e080953](https://gitlab.sw-servers.net/swenske/plextube/commit/e0809530a71f3453392826c96c2a73e6820e478f))
+
 ## [1.4.0](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.3.3...v1.4.0) (2026-11-09)
 
 ### Features
