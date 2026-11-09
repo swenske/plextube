@@ -14,7 +14,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 RUN set -eux; \
     case "$TARGETARCH" in amd64) target=x86_64-unknown-linux-gnu ;; arm64) target=aarch64-unknown-linux-gnu ;; *) echo "unsupported arch $TARGETARCH"; exit 1 ;; esac; \
-    curl -fsSL -o /tmp/deno.zip "https://github.com/denoland/deno/releases/download/v${DENO_VERSION}/deno-${target}.zip"; \
+    curl -fsSL --retry 3 -o /tmp/deno.zip "https://dl.deno.land/release/v${DENO_VERSION}/deno-${target}.zip"; \
     mkdir -p /out && unzip -q /tmp/deno.zip -d /out && chmod 0755 /out/deno
 
 # hadolint ignore=DL3006
