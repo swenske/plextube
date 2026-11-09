@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.0](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.3.3...v1.4.0) (2026-11-09)
+
+### Features
+
+* download and post-process in a local folder (PLEXTUBE_INCOMING_DIR) ([11bb2c3](https://gitlab.sw-servers.net/swenske/plextube/commit/11bb2c3ea1834ddfdeb6dd409ac6994c04d907f9)), closes [#2](https://gitlab.sw-servers.net/swenske/plextube/issues/2)
+
 ## [1.3.3](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.3.2...v1.3.3) (2026-11-07)
 
 ### Bug Fixes
