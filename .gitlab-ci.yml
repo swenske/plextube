@@ -5,17 +5,22 @@
 # - tag vX.Y.Z: build and push the image X.Y.Z / X.Y / X / latest (amd64 + arm64 on the buildx runner)
 # - schedule ("Weekly rebuild"): rebuild the last release with a fresh yt-dlp, push latest / X.Y / X
 
-workflow:
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
-      when: never                      # no duplicate branch + MR pipelines
-    # Only its push: main's head is always this commit, so schedules and manual runs on main must pass
-    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH && $CI_COMMIT_TITLE =~ /^chore\(release\): /'
-      when: never                      # the release commit itself; the tag runs the build
-    - if: $CI_COMMIT_BRANCH || $CI_COMMIT_TAG || $CI_PIPELINE_SOURCE == "schedule"
-
 include:
+  # workflow rules, hadolint, commitlint (merge requests)
+  - component: gitlab.sw-servers.net/ci-cd/workflow/workflow@v1.0.0
+  - component: gitlab.sw-servers.net/ci-cd/hadolint/hadolint@v1.0.0
+  - component: gitlab.sw-servers.net/ci-cd/commitlint/commitlint@v1.0.0
+  # docker-check: the image built in merge requests and branches, once it imports plextube. The
+  # releases and the weekly rebuild are the build job below (it extends the component's .docker)
+  - component: gitlab.sw-servers.net/ci-cd/docker/docker@v1.0.0
+    inputs:
+      smoke_test: docker run --rm "$IMAGE" python -c "import plextube; print(plextube.__version__)"
+      release: false
+  # trivy: the image build pushed (see its rules below)
+  - component: gitlab.sw-servers.net/ci-cd/trivy/trivy@v1.0.0
+    inputs:
+      needs: [build]
+      target: $CI_REGISTRY_IMAGE:latest
   # semantic-release job (stage release, push pipelines of main only; needs SEMANTIC_RELEASE_TOKEN)
   - project: ci-cd/semantic-release
     ref: v2.0.0
@@ -32,9 +37,9 @@ variables:
   SEMANTIC_CONFIG_FILE: python
   # The name friends pull (the internal $CI_REGISTRY_IMAGE carries a port); same repository.
   PUBLIC_IMAGE: registry.sw-servers.net/swenske/plextube
-  # Set both to "linux/amd64,linux/arm64" / "buildx" once the multi-arch runner is registered.
+  # Set it to "linux/amd64,linux/arm64", and the docker component's runner_tag to "buildx", once the
+  # multi-arch runner is registered.
   BUILD_PLATFORMS: linux/amd64
-  BUILD_RUNNER_TAG: build
 
 .python:
   image: python:3.13-slim
@@ -51,24 +56,6 @@ ruff:
   script:
     - ruff check .
     - ruff format --check .
-
-hadolint:
-  image: hadolint/hadolint:v2.12.0-debian
-  stage: lint
-  script:
-    - hadolint Dockerfile
-
-commitlint:
-  image: node:24-alpine
-  stage: lint
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-  variables:
-    GIT_DEPTH: 0
-  script:
-    - npm install --silent --no-save @commitlint/cli@19 @commitlint/config-conventional@19
-    - npx commitlint --from "$CI_MERGE_REQUEST_DIFF_BASE_SHA" --to HEAD --verbose
-    - echo "$CI_MERGE_REQUEST_TITLE" | npx commitlint --verbose
 
 pip-audit:
   extends: .python
@@ -111,32 +98,6 @@ ytdlp-version:
     reports:
       dotenv: build.env
 
-.docker:
-  image: docker:29.9.1-cli
-  tags:
-    - $BUILD_RUNNER_TAG
-  before_script:
-    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
-  after_script:
-    # The runner builds with the host's Docker (small disk): drop dangling images and most of the
-    # build cache, of the default builder and of the buildx one (its cache lives in a volume)
-    - docker image prune -f >/dev/null 2>&1 || true
-    - docker builder prune -f --keep-storage 1GB >/dev/null 2>&1 || true
-    - docker buildx prune -f --builder ci --keep-storage 1GB >/dev/null 2>&1 || true
-
-build-check:
-  extends: .docker
-  stage: build
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule"
-      when: never                      # the build job rebuilds the release, no second image build
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_COMMIT_BRANCH
-  script:
-    - docker build --pull --build-arg BUILD_RELEASE=$CI_PIPELINE_ID -t plextube:ci-$CI_PIPELINE_ID .
-    - docker run --rm plextube:ci-$CI_PIPELINE_ID python -c "import plextube; print(plextube.__version__)"
-    - docker rmi plextube:ci-$CI_PIPELINE_ID >/dev/null 2>&1 || true
-
 build:
   extends: .docker
   stage: build
@@ -174,19 +135,8 @@ build:
         -t $CI_REGISTRY_IMAGE:latest -t $CI_REGISTRY_IMAGE:$MAJOR.$MINOR -t $CI_REGISTRY_IMAGE:$MAJOR $EXTRA .
       echo "pushed $PUBLIC_IMAGE:$VERSION / :$MAJOR.$MINOR / :$MAJOR / :latest"
 
+# trivy (component): the image the build job has just pushed, on a tag and after the weekly rebuild
 trivy:
-  image:
-    name: aquasec/trivy:0.76.0
-    entrypoint: [""]
-  stage: build
-  needs:
-    - build
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
     - if: $CI_PIPELINE_SOURCE == "schedule"
-  allow_failure: true
-  variables:
-    TRIVY_USERNAME: $CI_REGISTRY_USER
-    TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
-  script:
-    - trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$CI_REGISTRY_IMAGE:latest"
