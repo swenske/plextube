@@ -43,8 +43,12 @@ ENV PYTHONUNBUFFERED=1 \
     XDG_CACHE_HOME=/data/.cache \
     DENO_DIR=/data/.cache/deno
 
+# upgrade: Debian's security fixes reach the image before the python base image is rebuilt with them
+# (trivy fails on them otherwise). BUILD_RELEASE, declared above, changes on every CI build, so this
+# layer never comes from the build cache: each build, the weekly one included, takes the latest fixes.
 # hadolint ignore=DL3008
 RUN apt-get update \
+ && apt-get upgrade -y \
  && apt-get install -y --no-install-recommends ffmpeg ca-certificates curl tini gosu \
  && rm -rf /var/lib/apt/lists/*
 
