@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.2](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.4.1...v1.4.2) (2026-12-03)
+
+### Bug Fixes
+
+* **docker:** upgrade the Debian packages so their security fixes reach the image ([736070d](https://gitlab.sw-servers.net/swenske/plextube/commit/736070d4b7790e4c2de700685ae3e729748cebda))
+
 ## [1.4.1](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.4.0...v1.4.1) (2026-11-09)
 
 ### Bug Fixes
