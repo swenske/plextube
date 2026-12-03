@@ -10,7 +10,8 @@ workflow:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
       when: never                      # no duplicate branch + MR pipelines
-    - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_TITLE =~ /^chore\(release\): /'
+    # Only its push: main's head is always this commit, so schedules and manual runs on main must pass
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH && $CI_COMMIT_TITLE =~ /^chore\(release\): /'
       when: never                      # the release commit itself; the tag runs the build
     - if: $CI_COMMIT_BRANCH || $CI_COMMIT_TAG || $CI_PIPELINE_SOURCE == "schedule"
 
@@ -127,6 +128,8 @@ build-check:
   extends: .docker
   stage: build
   rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never                      # the build job rebuilds the release, no second image build
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH
   script:
