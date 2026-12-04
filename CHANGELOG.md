@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.3](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.4.2...v1.4.3) (2026-12-04)
+
+### Bug Fixes
+
+* **deps:** update python docker tag to v3.15 ([47f27eb](https://gitlab.sw-servers.net/swenske/plextube/commit/47f27ebc91f88fc883a4207caea8b8762713ca15))
+
 ## [1.4.2](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.4.1...v1.4.2) (2026-12-03)
 
 ### Bug Fixes
