@@ -42,7 +42,7 @@ variables:
   BUILD_PLATFORMS: linux/amd64
 
 .python:
-  image: python:3.13-slim
+  image: python:3.15-slim
   cache:
     key: pip
     paths:
@@ -69,7 +69,7 @@ pip-audit:
     - pip-audit --strict --desc on --no-deps -r /tmp/requirements.txt
 
 bgutil-versions:
-  image: python:3.13-slim
+  image: python:3.15-slim
   stage: lint
   script:
     # the pip plugin and the sidecar image are released in lockstep and must be on the same version
@@ -87,7 +87,7 @@ pytest:
 
 # Version of yt-dlp installed in the image, read once so the image label matches the package
 ytdlp-version:
-  image: python:3.13-slim
+  image: python:3.15-slim
   stage: test
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
