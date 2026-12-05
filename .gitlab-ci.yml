@@ -17,7 +17,7 @@ include:
       smoke_test: docker run --rm "$IMAGE" python -c "import plextube; print(plextube.__version__)"
       release: false
   # trivy: the image build pushed (see its rules below)
-  - component: gitlab.sw-servers.net/ci-cd/trivy/trivy@v1.0.0
+  - component: gitlab.sw-servers.net/ci-cd/trivy/trivy@v1.0.1
     inputs:
       needs: [build]
       target: $CI_REGISTRY_IMAGE:latest
