@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 ARG PYTHON_IMAGE=python:3.15-slim
-ARG DENO_VERSION=2.9.7
+ARG DENO_VERSION=2.9.8
 
 # Deno (JavaScript runtime required by yt-dlp for YouTube's player challenges): downloaded on the
 # build platform for the target architecture, so this stage is never emulated.
