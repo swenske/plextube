@@ -1,6 +1,6 @@
 [project]
 name = "plextube"
-version = "1.4.4"
+version = "1.4.5"
 description = "Download YouTube channels and playlists into a Plex TV-show library, with a web UI"
 readme = "README.md"
 requires-python = ">=3.13"
