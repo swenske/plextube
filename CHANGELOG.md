@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.6](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.4.5...v1.4.6) (2026-12-27)
+
+### Bug Fixes
+
+* **deps:** update dependency denoland/deno to v2.9.10 ([ed89b2a](https://gitlab.sw-servers.net/swenske/plextube/commit/ed89b2adf084372f8e83ec9955a9ec813d2e901f))
+
 ## [1.4.5](https://gitlab.sw-servers.net/swenske/plextube/compare/v1.4.4...v1.4.5) (2026-12-11)
 
 ### Bug Fixes
